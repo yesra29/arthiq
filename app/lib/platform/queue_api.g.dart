@@ -183,6 +183,189 @@ class QueueItem {
   }
 }
 
+/// One app on the notification-source allowlist.
+class GateApp {
+  GateApp({
+    required this.packageName,
+    required this.kind,
+    required this.enabled,
+  });
+
+  String packageName;
+
+  /// `payment`, `bank` or `sms`.
+  String kind;
+
+  bool enabled;
+
+  List<Object?> _toList() {
+    return <Object?>[packageName, kind, enabled];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static GateApp decode(Object result) {
+    result as List<Object?>;
+    return GateApp(
+      packageName: result[0]! as String,
+      kind: result[1]! as String,
+      enabled: result[2]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! GateApp || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(kind, other.kind) &&
+        _deepEquals(enabled, other.enabled);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'GateApp(packageName: $packageName, kind: $kind, enabled: $enabled)';
+  }
+}
+
+/// Capture-gate configuration. Dart owns it (Settings); Kotlin applies it.
+class GateConfigMessage {
+  GateConfigMessage({
+    required this.senders,
+    required this.apps,
+    required this.requireAccountOrRefForPaymentApps,
+  });
+
+  List<String> senders;
+
+  List<GateApp> apps;
+
+  bool requireAccountOrRefForPaymentApps;
+
+  List<Object?> _toList() {
+    return <Object?>[senders, apps, requireAccountOrRefForPaymentApps];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static GateConfigMessage decode(Object result) {
+    result as List<Object?>;
+    return GateConfigMessage(
+      senders: (result[0]! as List<Object?>).cast<String>(),
+      apps: (result[1]! as List<Object?>).cast<GateApp>(),
+      requireAccountOrRefForPaymentApps: result[2]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! GateConfigMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(senders, other.senders) &&
+        _deepEquals(apps, other.apps) &&
+        _deepEquals(
+          requireAccountOrRefForPaymentApps,
+          other.requireAccountOrRefForPaymentApps,
+        );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'GateConfigMessage(senders: $senders, apps: $apps, requireAccountOrRefForPaymentApps: $requireAccountOrRefForPaymentApps)';
+  }
+}
+
+/// What this build and device can currently capture.
+class CaptureStatus {
+  CaptureStatus({
+    required this.notificationAccessEnabled,
+    required this.smsCaptureAvailable,
+    required this.smsPermissionGranted,
+    required this.pending,
+  });
+
+  bool notificationAccessEnabled;
+
+  /// True only in the `full` flavour.
+  bool smsCaptureAvailable;
+
+  bool smsPermissionGranted;
+
+  int pending;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      notificationAccessEnabled,
+      smsCaptureAvailable,
+      smsPermissionGranted,
+      pending,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static CaptureStatus decode(Object result) {
+    result as List<Object?>;
+    return CaptureStatus(
+      notificationAccessEnabled: result[0]! as bool,
+      smsCaptureAvailable: result[1]! as bool,
+      smsPermissionGranted: result[2]! as bool,
+      pending: result[3]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! CaptureStatus || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(
+          notificationAccessEnabled,
+          other.notificationAccessEnabled,
+        ) &&
+        _deepEquals(smsCaptureAvailable, other.smsCaptureAvailable) &&
+        _deepEquals(smsPermissionGranted, other.smsPermissionGranted) &&
+        _deepEquals(pending, other.pending);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'CaptureStatus(notificationAccessEnabled: $notificationAccessEnabled, smsCaptureAvailable: $smsCaptureAvailable, smsPermissionGranted: $smsPermissionGranted, pending: $pending)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -192,6 +375,15 @@ class _PigeonCodec extends StandardMessageCodec {
       buffer.putInt64(value);
     } else if (value is QueueItem) {
       buffer.putUint8(129);
+      writeValue(buffer, value.encode());
+    } else if (value is GateApp) {
+      buffer.putUint8(130);
+      writeValue(buffer, value.encode());
+    } else if (value is GateConfigMessage) {
+      buffer.putUint8(131);
+      writeValue(buffer, value.encode());
+    } else if (value is CaptureStatus) {
+      buffer.putUint8(132);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -203,6 +395,12 @@ class _PigeonCodec extends StandardMessageCodec {
     switch (type) {
       case 129:
         return QueueItem.decode(readValue(buffer)!);
+      case 130:
+        return GateApp.decode(readValue(buffer)!);
+      case 131:
+        return GateConfigMessage.decode(readValue(buffer)!);
+      case 132:
+        return CaptureStatus.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -321,6 +519,125 @@ class QueueHostApi {
       pigeonVar_channelName,
       isNullValid: true,
     );
+  }
+
+  /// Replaces the gate configuration used by every capture source.
+  Future<void> setGateConfig(GateConfigMessage config) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.arthiq.QueueHostApi.setGateConfig$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[config],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<CaptureStatus> captureStatus() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.arthiq.QueueHostApi.captureStatus$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as CaptureStatus;
+  }
+
+  /// Opens the system notification-access settings page.
+  Future<void> openNotificationAccessSettings() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.arthiq.QueueHostApi.openNotificationAccessSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Subset of [packageNames] installed on this device (declared in
+  /// `<queries>`; no QUERY_ALL_PACKAGES).
+  Future<List<String>> installedPackages(List<String> packageNames) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.arthiq.QueueHostApi.installedPackages$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageNames],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<String>();
+  }
+
+  /// `full` flavour only. Asks for RECEIVE_SMS/READ_SMS; true when granted.
+  Future<bool> requestSmsPermission() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.arthiq.QueueHostApi.requestSmsPermission$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// `full` flavour only. Reads SMS from [sinceMs], applies the same gates,
+  /// queues what passes and returns how many were queued.
+  Future<int> backfillSms(int sinceMs) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.arthiq.QueueHostApi.backfillSms$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[sinceMs],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as int;
   }
 }
 

@@ -143,6 +143,32 @@ class NotificationAppAllowlist {
       label: 'CRED',
       kind: NotificationAppKind.payment,
     ),
+    // Bank apps. UNVERIFIED package names: confirm on a device.
+    NotificationApp(
+      packageName: 'com.snapwork.hdfc',
+      label: 'HDFC Bank',
+      kind: NotificationAppKind.bank,
+    ),
+    NotificationApp(
+      packageName: 'com.sbi.lotusintouch',
+      label: 'SBI YONO',
+      kind: NotificationAppKind.bank,
+    ),
+    NotificationApp(
+      packageName: 'com.csam.icici.bank.imobile',
+      label: 'ICICI iMobile',
+      kind: NotificationAppKind.bank,
+    ),
+    NotificationApp(
+      packageName: 'com.axis.mobile',
+      label: 'Axis Mobile',
+      kind: NotificationAppKind.bank,
+    ),
+    NotificationApp(
+      packageName: 'com.msf.kbank.mobile',
+      label: 'Kotak',
+      kind: NotificationAppKind.bank,
+    ),
     NotificationApp(
       packageName: 'com.google.android.apps.messaging',
       label: 'Google Messages',

@@ -261,12 +261,180 @@ data class QueueItem (
     return "QueueItem(id=$id, source=$source, sender=$sender, packageName=$packageName, body=$body, receivedAt=$receivedAt)"
   }
 }
+
+/**
+ * One app on the notification-source allowlist.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class GateApp (
+  val packageName: String,
+  /** `payment`, `bank` or `sms`. */
+  val kind: String,
+  val enabled: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): GateApp {
+      val packageName = pigeonVar_list[0] as String
+      val kind = pigeonVar_list[1] as String
+      val enabled = pigeonVar_list[2] as Boolean
+      return GateApp(packageName, kind, enabled)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      packageName,
+      kind,
+      enabled,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as GateApp
+    return QueueApiPigeonUtils.deepEquals(this.packageName, other.packageName) && QueueApiPigeonUtils.deepEquals(this.kind, other.kind) && QueueApiPigeonUtils.deepEquals(this.enabled, other.enabled)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + QueueApiPigeonUtils.deepHash(this.packageName)
+    result = 31 * result + QueueApiPigeonUtils.deepHash(this.kind)
+    result = 31 * result + QueueApiPigeonUtils.deepHash(this.enabled)
+    return result
+  }
+  override fun toString(): String {
+    return "GateApp(packageName=$packageName, kind=$kind, enabled=$enabled)"
+  }
+}
+
+/**
+ * Capture-gate configuration. Dart owns it (Settings); Kotlin applies it.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class GateConfigMessage (
+  val senders: List<String>,
+  val apps: List<GateApp>,
+  val requireAccountOrRefForPaymentApps: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): GateConfigMessage {
+      val senders = pigeonVar_list[0] as List<String>
+      val apps = pigeonVar_list[1] as List<GateApp>
+      val requireAccountOrRefForPaymentApps = pigeonVar_list[2] as Boolean
+      return GateConfigMessage(senders, apps, requireAccountOrRefForPaymentApps)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      senders,
+      apps,
+      requireAccountOrRefForPaymentApps,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as GateConfigMessage
+    return QueueApiPigeonUtils.deepEquals(this.senders, other.senders) && QueueApiPigeonUtils.deepEquals(this.apps, other.apps) && QueueApiPigeonUtils.deepEquals(this.requireAccountOrRefForPaymentApps, other.requireAccountOrRefForPaymentApps)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + QueueApiPigeonUtils.deepHash(this.senders)
+    result = 31 * result + QueueApiPigeonUtils.deepHash(this.apps)
+    result = 31 * result + QueueApiPigeonUtils.deepHash(this.requireAccountOrRefForPaymentApps)
+    return result
+  }
+  override fun toString(): String {
+    return "GateConfigMessage(senders=$senders, apps=$apps, requireAccountOrRefForPaymentApps=$requireAccountOrRefForPaymentApps)"
+  }
+}
+
+/**
+ * What this build and device can currently capture.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class CaptureStatus (
+  val notificationAccessEnabled: Boolean,
+  /** True only in the `full` flavour. */
+  val smsCaptureAvailable: Boolean,
+  val smsPermissionGranted: Boolean,
+  val pending: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): CaptureStatus {
+      val notificationAccessEnabled = pigeonVar_list[0] as Boolean
+      val smsCaptureAvailable = pigeonVar_list[1] as Boolean
+      val smsPermissionGranted = pigeonVar_list[2] as Boolean
+      val pending = pigeonVar_list[3] as Long
+      return CaptureStatus(notificationAccessEnabled, smsCaptureAvailable, smsPermissionGranted, pending)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      notificationAccessEnabled,
+      smsCaptureAvailable,
+      smsPermissionGranted,
+      pending,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as CaptureStatus
+    return QueueApiPigeonUtils.deepEquals(this.notificationAccessEnabled, other.notificationAccessEnabled) && QueueApiPigeonUtils.deepEquals(this.smsCaptureAvailable, other.smsCaptureAvailable) && QueueApiPigeonUtils.deepEquals(this.smsPermissionGranted, other.smsPermissionGranted) && QueueApiPigeonUtils.deepEquals(this.pending, other.pending)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + QueueApiPigeonUtils.deepHash(this.notificationAccessEnabled)
+    result = 31 * result + QueueApiPigeonUtils.deepHash(this.smsCaptureAvailable)
+    result = 31 * result + QueueApiPigeonUtils.deepHash(this.smsPermissionGranted)
+    result = 31 * result + QueueApiPigeonUtils.deepHash(this.pending)
+    return result
+  }
+  override fun toString(): String {
+    return "CaptureStatus(notificationAccessEnabled=$notificationAccessEnabled, smsCaptureAvailable=$smsCaptureAvailable, smsPermissionGranted=$smsPermissionGranted, pending=$pending)"
+  }
+}
 private open class QueueApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
       129.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           QueueItem.fromList(it)
+        }
+      }
+      130.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          GateApp.fromList(it)
+        }
+      }
+      131.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          GateConfigMessage.fromList(it)
+        }
+      }
+      132.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          CaptureStatus.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -278,10 +446,23 @@ private open class QueueApiPigeonCodec : StandardMessageCodec() {
         stream.write(129)
         writeValue(stream, value.toList())
       }
+      is GateApp -> {
+        stream.write(130)
+        writeValue(stream, value.toList())
+      }
+      is GateConfigMessage -> {
+        stream.write(131)
+        writeValue(stream, value.toList())
+      }
+      is CaptureStatus -> {
+        stream.write(132)
+        writeValue(stream, value.toList())
+      }
       else -> super.writeValue(stream, value)
     }
   }
 }
+
 
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface QueueHostApi {
@@ -294,6 +475,23 @@ interface QueueHostApi {
   fun ingestDone(imported: Long)
   /** Enqueue a best-effort background drain (WorkManager). */
   fun scheduleDrain()
+  /** Replaces the gate configuration used by every capture source. */
+  fun setGateConfig(config: GateConfigMessage)
+  fun captureStatus(): CaptureStatus
+  /** Opens the system notification-access settings page. */
+  fun openNotificationAccessSettings()
+  /**
+   * Subset of [packageNames] installed on this device (declared in
+   * `<queries>`; no QUERY_ALL_PACKAGES).
+   */
+  fun installedPackages(packageNames: List<String>): List<String>
+  /** `full` flavour only. Asks for RECEIVE_SMS/READ_SMS; true when granted. */
+  suspend fun requestSmsPermission(): Boolean
+  /**
+   * `full` flavour only. Reads SMS from [sinceMs], applies the same gates,
+   * queues what passes and returns how many were queued.
+   */
+  suspend fun backfillSms(sinceMs: Long): Long
 
   companion object {
     /** The codec used by QueueHostApi. */
@@ -383,6 +581,108 @@ interface QueueHostApi {
               QueueApiPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.arthiq.QueueHostApi.setGateConfig$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val configArg = args[0] as GateConfigMessage
+            val wrapped: List<Any?> = try {
+              api.setGateConfig(configArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              QueueApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.arthiq.QueueHostApi.captureStatus$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.captureStatus())
+            } catch (exception: Throwable) {
+              QueueApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.arthiq.QueueHostApi.openNotificationAccessSettings$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.openNotificationAccessSettings()
+              listOf(null)
+            } catch (exception: Throwable) {
+              QueueApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.arthiq.QueueHostApi.installedPackages$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val packageNamesArg = args[0] as List<String>
+            val wrapped: List<Any?> = try {
+              listOf(api.installedPackages(packageNamesArg))
+            } catch (exception: Throwable) {
+              QueueApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.arthiq.QueueHostApi.requestSmsPermission$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.requestSmsPermission())
+              } catch (exception: Throwable) {
+                QueueApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.arthiq.QueueHostApi.backfillSms$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val sinceMsArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.backfillSms(sinceMsArg))
+              } catch (exception: Throwable) {
+                QueueApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
           }
         } else {
           channel.setMessageHandler(null)

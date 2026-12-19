@@ -6,16 +6,49 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * Entry point for capture sources (SMS receiver, notification listener).
- * Callers MUST apply the sender/package and content gates first: only
- * gate-passed messages may reach [onGatedEvent]. The durable write happens
- * before any best-effort notification of Dart.
+ * Single funnel for capture sources (SMS receiver, notification listener,
+ * backfill). Every source applies the gates first: only gate-passed messages
+ * may reach [onGatedEvent]. The durable write happens before any best-effort
+ * nudge of Dart. Nothing here logs message text.
  */
 object Capture {
     @Volatile var liveApi: QueueFlutterApi? = null
 
-    fun onGatedEvent(ctx: Context, source: String, sender: String?, packageName: String?, body: String) {
-        CaptureQueue.get(ctx).enqueue(source, sender, packageName, body)
+    // Re-posted notifications (updates to the same message) are collapsed
+    // within two minutes. Only hashes are kept, never text.
+    private const val DEDUP_MS = 2 * 60 * 1000L
+    private val recent = LinkedHashMap<Int, Long>()
+
+    @Synchronized
+    private fun isRepeat(key: Int, now: Long): Boolean {
+        val it = recent.entries.iterator()
+        while (it.hasNext()) if (now - it.next().value > DEDUP_MS) it.remove()
+        if (recent.containsKey(key)) return true
+        recent[key] = now
+        return false
+    }
+
+    fun gates(ctx: Context) = CaptureGates(GateConfigStore.load(ctx))
+
+    /** Returns true when a row was queued. */
+    fun onGatedEvent(
+        ctx: Context,
+        source: String,
+        sender: String?,
+        packageName: String?,
+        body: String,
+        receivedAt: Long = System.currentTimeMillis(),
+        notify: Boolean = true,
+    ): Boolean {
+        val key = listOf(source, sender, packageName, body).hashCode()
+        if (source == "notification" && isRepeat(key, System.currentTimeMillis())) return false
+        CaptureQueue.get(ctx).enqueue(source, sender, packageName, body, receivedAt)
+        if (notify) nudge(ctx)
+        return true
+    }
+
+    /** Tell a live engine, and schedule a best-effort background drain. */
+    fun nudge(ctx: Context) {
         val api = liveApi
         if (api != null) {
             CoroutineScope(Dispatchers.Main).launch {

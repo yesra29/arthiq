@@ -14,6 +14,20 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    buildFeatures { buildConfig = true }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        // Notifications (payment, bank and SMS apps) + manual add. No SMS permissions.
+        create("store") { dimension = "distribution" }
+        // Everything in `store` plus RECEIVE_SMS and the optional READ_SMS backfill.
+        create("full") {
+            dimension = "distribution"
+            applicationIdSuffix = ".full"
+            versionNameSuffix = "-full"
+        }
+    }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "dev.arthiq.arthiq"
@@ -52,4 +66,8 @@ dependencies {
     // Background drain worker, and the coroutines used by Pigeon's Kotlin output.
     implementation("androidx.work:work-runtime:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("androidx.core:core-ktx:1.15.0")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

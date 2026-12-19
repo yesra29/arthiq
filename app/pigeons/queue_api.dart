@@ -29,6 +29,48 @@ class QueueItem {
   int receivedAt;
 }
 
+/// One app on the notification-source allowlist.
+class GateApp {
+  GateApp({
+    required this.packageName,
+    required this.kind,
+    required this.enabled,
+  });
+  String packageName;
+
+  /// `payment`, `bank` or `sms`.
+  String kind;
+  bool enabled;
+}
+
+/// Capture-gate configuration. Dart owns it (Settings); Kotlin applies it.
+class GateConfigMessage {
+  GateConfigMessage({
+    required this.senders,
+    required this.apps,
+    required this.requireAccountOrRefForPaymentApps,
+  });
+  List<String> senders;
+  List<GateApp> apps;
+  bool requireAccountOrRefForPaymentApps;
+}
+
+/// What this build and device can currently capture.
+class CaptureStatus {
+  CaptureStatus({
+    required this.notificationAccessEnabled,
+    required this.smsCaptureAvailable,
+    required this.smsPermissionGranted,
+    required this.pending,
+  });
+  bool notificationAccessEnabled;
+
+  /// True only in the `full` flavour.
+  bool smsCaptureAvailable;
+  bool smsPermissionGranted;
+  int pending;
+}
+
 @HostApi()
 abstract class QueueHostApi {
   /// Oldest-first batch of queued captures. Does not remove them.
@@ -44,6 +86,27 @@ abstract class QueueHostApi {
 
   /// Enqueue a best-effort background drain (WorkManager).
   void scheduleDrain();
+
+  /// Replaces the gate configuration used by every capture source.
+  void setGateConfig(GateConfigMessage config);
+
+  CaptureStatus captureStatus();
+
+  /// Opens the system notification-access settings page.
+  void openNotificationAccessSettings();
+
+  /// Subset of [packageNames] installed on this device (declared in
+  /// `<queries>`; no QUERY_ALL_PACKAGES).
+  List<String> installedPackages(List<String> packageNames);
+
+  /// `full` flavour only. Asks for RECEIVE_SMS/READ_SMS; true when granted.
+  @async
+  bool requestSmsPermission();
+
+  /// `full` flavour only. Reads SMS from [sinceMs], applies the same gates,
+  /// queues what passes and returns how many were queued.
+  @async
+  int backfillSms(int sinceMs);
 }
 
 @FlutterApi()

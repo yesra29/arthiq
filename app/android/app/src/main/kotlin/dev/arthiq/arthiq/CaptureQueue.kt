@@ -28,13 +28,19 @@ class CaptureQueue private constructor(ctx: Context) :
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
 
-    fun enqueue(source: String, sender: String?, packageName: String?, body: String): Long =
+    fun enqueue(
+        source: String,
+        sender: String?,
+        packageName: String?,
+        body: String,
+        receivedAt: Long = System.currentTimeMillis(),
+    ): Long =
         writableDatabase.insert("raw_queue", null, ContentValues().apply {
             put("source", source)
             put("sender", sender)
             put("package_name", packageName)
             put("body", body)
-            put("received_at", System.currentTimeMillis())
+            put("received_at", receivedAt)
         })
 
     fun fetch(limit: Int): List<QueueItem> {
