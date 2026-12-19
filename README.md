@@ -18,21 +18,21 @@ data never leaves the device.
 
 ## Repository layout
 
-Everything lives in one Flutter app, `app/`, with a single `pubspec.yaml`.
+This is a single Flutter project at the repository root, with one `pubspec.yaml`.
 
 ```
-app/
-  lib/
-    parser/     SMS / notification text -> transaction (pure Dart, integer paise)
-    domain/     models, capture gates, account mapping, de-duplication,
+lib/
+  parser/     SMS / notification text -> transaction (pure Dart, integer paise)
+  domain/     models, capture gates, account mapping, de-duplication,
                 transfer detection, categories, totals, ingestion service
-    data/       Drift database, repositories, settings, native-queue importer
-    state/      Riverpod providers
-    features/   onboarding, home, transactions, insights, settings, lock, accounts
-    platform/   Pigeon bindings and app-lifecycle ingestion trigger
-  pigeons/      Pigeon definition for the Kotlin <-> Dart API
-  android/      Kotlin: capture queue, drain worker, Pigeon host
-  test/         parser/, domain/, data/ and app tests
+  data/       Drift database, repositories, settings, native-queue importer
+  state/      Riverpod providers
+  features/   onboarding, home, transactions, insights, settings, lock, accounts
+  platform/   Pigeon bindings and app-lifecycle ingestion trigger
+pigeons/        Pigeon definition for the Kotlin <-> Dart API
+android/ ios/ web/ windows/ linux/ macos/  platform projects (Kotlin capture code lives in android/)
+assets/      bundled assetsKotlin: capture queue, drain worker, Pigeon host
+test/         parser/, domain/, data/ and app tests
 ```
 
 ## Capture architecture
@@ -51,7 +51,7 @@ Capture points: a notification listener (allow-listed payment, bank and
 SMS apps) in every build, and an SMS receiver only in the `full` flavour. The
 `store` flavour declares no SMS permissions and contains no SMS code. The
 Kotlin gates are a port of the Dart gates and are checked against a shared
-corpus (`app/test/fixtures/gate_parity.json`). Debug builds also include a
+corpus (`test/fixtures/gate_parity.json`). Debug builds also include a
 receiver that injects test rows (gates still apply).
 
 ## Features
@@ -83,10 +83,10 @@ One-time setup on your machine:
    installs the SDK and a JDK 17+ for you).
 2. Run `flutter doctor` and fix anything it flags; accept licences with
    `flutter doctor --android-licenses`.
-3. Open the **`app/`** folder in Android Studio (not the repo root). Android
+3. Open the repository root folder in Android Studio. Android
    Studio writes `android/local.properties` with your SDK paths itself; that
    file is machine-specific and never committed.
-4. In `app/`: `flutter pub get`.
+4. `flutter pub get`.
 
 Run (a phone with USB debugging, or an emulator):
 
