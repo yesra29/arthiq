@@ -1,0 +1,19 @@
+{
+  "synthetic": true,
+  "note": "SYNTHETIC fixtures, unverified against current ICICI wording. All names, numbers and VPAs are fake.",
+  "cases": [
+    {"id": "icici-upi-debit-3digit", "sender": "VK-ICICIT-S",
+     "body": "ICICI Bank Acct XX123 debited for Rs 500.00 on 12-Dec-25; FAKE SHOP credited. UPI:534012345684. Call 18000000000 for dispute.",
+     "expected": {"amountPaise": 50000, "type": "debit", "last4": "123", "merchant": "FAKE SHOP", "refNo": "534012345684", "availableBalancePaise": null}},
+    {"id": "icici-credit", "sender": "VK-ICICIT-S",
+     "body": "ICICI Bank Acct XX123 is credited with Rs. 1,200.00 on 12-Dec-25 from FAKE PAYER. UPI:534012345685.",
+     "expected": {"amountPaise": 120000, "type": "credit", "last4": "123", "merchant": "FAKE PAYER", "refNo": "534012345685", "availableBalancePaise": null}},
+    {"id": "icici-debit-card-spend", "sender": "VK-ICICIT-S",
+     "body": "Rs 1,500.00 spent on ICICI Bank Debit Card XX1234 on 12-Dec-25 at FAKE MART. Avl Limit Rs 50,000.00.",
+     "expected": {"amountPaise": 150000, "type": "debit", "last4": "1234", "merchant": "FAKE MART", "refNo": null, "availableBalancePaise": null}},
+    {"id": "icici-promo", "sender": "VK-ICICIT-S",
+     "body": "Get 10% cashback offer on your ICICI Bank Credit Card. Spend Rs.5000 today.", "expected": null},
+    {"id": "icici-otp", "sender": "VK-ICICIT-S",
+     "body": "OTP for online purchase of INR 500.00 at FAKE SHOP is 112233. Do not share with anyone.", "expected": null}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "synthetic": true,
+  "note": "SYNTHETIC fixtures, unverified against current HDFC wording. All names, numbers and VPAs are fake.",
+  "cases": [
+    {"id": "hdfc-upi-sent", "sender": "AX-HDFCBK-S",
+     "body": "Sent Rs.250.00\nFrom HDFC Bank A/c **1234\nTo SWIGGY FOOD\nOn 12/12/25\nRef 534012345678\nNot You? Call 18000000000/SMS BLOCK UPI to 7000000000",
+     "expected": {"amountPaise": 25000, "type": "debit", "last4": "1234", "merchant": "SWIGGY FOOD", "refNo": "534012345678", "availableBalancePaise": null}},
+    {"id": "hdfc-vpa-debit", "sender": "AX-HDFCBK-S",
+     "body": "Rs.1,499.00 debited from a/c **1234 on 12-12-25 to VPA fakeshop@fakebank (UPI Ref No 534012345679)",
+     "expected": {"amountPaise": 149900, "type": "debit", "last4": "1234", "merchant": "fakeshop@fakebank", "refNo": "534012345679", "availableBalancePaise": null}},
+    {"id": "hdfc-vpa-credit", "sender": "AX-HDFCBK-S",
+     "body": "Rs. 5,000.00 credited to a/c XXXXXX1234 on 12-12-25 by a/c linked to VPA friend.one@fakebank (UPI Ref No 534012345680)",
+     "expected": {"amountPaise": 500000, "type": "credit", "last4": "1234", "merchant": "friend.one@fakebank", "refNo": "534012345680", "availableBalancePaise": null}},
+    {"id": "hdfc-debit-with-balance", "sender": "AX-HDFCBK-S",
+     "body": "Update! INR 2,345.67 debited from HDFC Bank A/c XX1234 on 12-DEC-25 for UPI-534012345681-FAKE STORE. Avl Bal INR 10,000.50.",
+     "expected": {"amountPaise": 234567, "type": "debit", "last4": "1234", "merchant": "FAKE STORE", "refNo": "534012345681", "availableBalancePaise": 1000050}},
+    {"id": "hdfc-otp", "sender": "AX-HDFCBK-T",
+     "body": "123456 is the OTP for txn of Rs.250.00 at SWIGGY. Do not share.", "expected": null},
+    {"id": "hdfc-due-reminder", "sender": "AX-HDFCBK-S",
+     "body": "Payment reminder: Rs.5,000.00 is due on 20-12-25 for your HDFC Credit Card XX1234.", "expected": null},
+    {"id": "hdfc-promo", "sender": "AX-HDFCBK-S",
+     "body": "Pre-approved offer! Get a personal loan of Rs.5,00,000 at low interest. Apply now.", "expected": null}
+  ]
+}

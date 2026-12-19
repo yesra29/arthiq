@@ -1,0 +1,17 @@
+{
+  "synthetic": true,
+  "note": "SYNTHETIC notification texts for payment apps, unverified against current app wording. Fake names only. These have no SMS sender.",
+  "cases": [
+    {"id": "gpay-paid", "sender": null, "body": "Paid ₹250 to FAKE STORE",
+     "expected": {"amountPaise": 25000, "type": "debit", "last4": null, "merchant": "FAKE STORE", "refNo": null, "availableBalancePaise": null}},
+    {"id": "gpay-received", "sender": null, "body": "FAKE FRIEND paid you ₹500.00",
+     "expected": {"amountPaise": 50000, "type": "credit", "last4": null, "merchant": "FAKE FRIEND", "refNo": null, "availableBalancePaise": null}},
+    {"id": "phonepe-sent", "sender": null, "body": "Sent ₹1,200 to FAKE SHOP. UPI Ref: 534012345690",
+     "expected": {"amountPaise": 120000, "type": "debit", "last4": null, "merchant": "FAKE SHOP", "refNo": "534012345690", "availableBalancePaise": null}},
+    {"id": "paytm-paid-to", "sender": null, "body": "₹75 paid to FAKE KIRANA",
+     "expected": {"amountPaise": 7500, "type": "debit", "last4": null, "merchant": "FAKE KIRANA", "refNo": null, "availableBalancePaise": null}},
+    {"id": "collect-request", "sender": null, "body": "Collect request from FAKE FRIEND for ₹500. Approve in the app.", "expected": null},
+    {"id": "payment-failed", "sender": null, "body": "Payment of ₹250 to FAKE STORE failed", "expected": null},
+    {"id": "cashback-offer", "sender": null, "body": "Cashback offer: get ₹50 cashback on your next payment", "expected": null}
+  ]
+}

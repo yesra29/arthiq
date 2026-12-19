@@ -1,0 +1,19 @@
+{
+  "synthetic": true,
+  "note": "SYNTHETIC fixtures, unverified against current SBI wording. All names, numbers and VPAs are fake.",
+  "cases": [
+    {"id": "sbi-upi-debit-no-currency", "sender": "VM-SBIUPI-S",
+     "body": "Dear UPI user A/C X1234 debited by 250.0 on date 12Dec25 trf to FAKE MERCHANT Refno 534012345682. If not you, call 1800000000. -SBI",
+     "expected": {"amountPaise": 25000, "type": "debit", "last4": "1234", "merchant": "FAKE MERCHANT", "refNo": "534012345682", "availableBalancePaise": null}},
+    {"id": "sbi-credit", "sender": "VM-SBIINB-S",
+     "body": "Dear Customer, A/c X1234-credited by Rs.1000.00 on 12Dec25 transfer from FAKE PERSON Ref No 534012345683 -SBI",
+     "expected": {"amountPaise": 100000, "type": "credit", "last4": "1234", "merchant": "FAKE PERSON", "refNo": "534012345683", "availableBalancePaise": null}},
+    {"id": "sbi-atm-withdrawal", "sender": "VM-SBIINB-S",
+     "body": "Rs.2000 withdrawn from A/c X1234 at ATM on 12Dec25. Avl Bal Rs.8,000.00 -SBI",
+     "expected": {"amountPaise": 200000, "type": "debit", "last4": "1234", "merchant": "ATM", "refNo": null, "availableBalancePaise": 800000}},
+    {"id": "sbi-otp", "sender": "VM-SBIINB-S",
+     "body": "OTP is 654321 for Rs.1000.00 transaction on SBI card XX1234. Do not share.", "expected": null},
+    {"id": "sbi-statement-ready", "sender": "VM-SBIINB-S",
+     "body": "Your SBI account statement is ready. Avl Bal Rs.9,999.00", "expected": null}
+  ]
+}
