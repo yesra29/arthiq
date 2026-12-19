@@ -1,0 +1,16 @@
+{
+  "synthetic": true,
+  "note": "SYNTHETIC fixtures, unverified against current Axis wording. All names, numbers and VPAs are fake.",
+  "cases": [
+    {"id": "axis-upi-debit", "sender": "AX-AXISBK-S",
+     "body": "Debit INR 500.00\nA/c no. XX1234\n12-12-25, 12:30:45\nUPI/P2M/534012345686/FAKE CAFE\nNot you? SMS BLOCK 1234 to 9000000000\nAxis Bank",
+     "expected": {"amountPaise": 50000, "type": "debit", "last4": "1234", "merchant": "FAKE CAFE", "refNo": "534012345686", "availableBalancePaise": null}},
+    {"id": "axis-upi-credit", "sender": "AX-AXISBK-S",
+     "body": "Credit INR 1,000.00\nA/c no. XX1234\n12-12-25, 12:30:45\nUPI/P2A/534012345687/FAKE FRIEND\nAxis Bank",
+     "expected": {"amountPaise": 100000, "type": "credit", "last4": "1234", "merchant": "FAKE FRIEND", "refNo": "534012345687", "availableBalancePaise": null}},
+    {"id": "axis-card-due", "sender": "AX-AXISBK-S",
+     "body": "Your Axis Bank Credit Card statement is ready. Total amount due INR 4,500.00 by 25-12-25.", "expected": null},
+    {"id": "axis-otp", "sender": "AX-AXISBK-T",
+     "body": "987654 is your OTP for INR 500.00 txn on Axis Bank card. Valid for 10 mins.", "expected": null}
+  ]
+}

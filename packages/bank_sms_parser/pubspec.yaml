@@ -1,0 +1,11 @@
+name: bank_sms_parser
+description: Pure-Dart parser that turns Indian bank SMS and UPI app notification text into transactions (amount in integer paise).
+version: 0.1.0
+repository: https://github.com/yesra29/arthiq/tree/main/packages/bank_sms_parser
+
+environment:
+  sdk: ^3.14.3
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6

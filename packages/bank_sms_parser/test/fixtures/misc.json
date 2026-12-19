@@ -1,0 +1,11 @@
+{
+  "synthetic": true,
+  "note": "SYNTHETIC edge cases that must not parse as transactions.",
+  "cases": [
+    {"id": "empty", "sender": null, "body": "", "expected": null},
+    {"id": "balance-only", "sender": "AX-HDFCBK-S", "body": "Your A/c XX1234 balance is Rs.5,000.00", "expected": null},
+    {"id": "future-autopay", "sender": "AX-HDFCBK-S", "body": "Rs.500.00 will be debited from your a/c XX1234 on 01-01-26 via autopay.", "expected": null},
+    {"id": "no-amount", "sender": "AX-HDFCBK-S", "body": "Your account XX1234 was debited. Visit branch.", "expected": null},
+    {"id": "plain-text", "sender": null, "body": "Hi, lunch at 1pm? I will pay you back tomorrow.", "expected": null}
+  ]
+}
