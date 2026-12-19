@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import 'app.dart';
 import 'data/app_database.dart';
-import 'data/queue_import.dart';
+import 'data/ingestion_pipeline.dart';
 import 'platform/queue_api.g.dart';
 
 /// Entrypoint run by the Kotlin `DrainWorker` in a headless Flutter engine.
@@ -17,7 +17,7 @@ Future<void> ingestMain() async {
   var imported = 0;
   final db = AppDatabase();
   try {
-    imported = (await importQueue(db, api)).inserted;
+    imported = (await runIngestion(db, api)).imported.inserted;
   } catch (_) {
     // Never log message content. Unacked rows stay queued for the next run.
   } finally {

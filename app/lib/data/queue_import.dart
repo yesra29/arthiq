@@ -38,7 +38,7 @@ Future<ImportResult> importQueue(
             .into(db.rawEvents)
             .insert(
               RawEventsCompanion.insert(
-                queueId: e.id,
+                queueId: Value(e.id),
                 source: e.source,
                 sender: Value(e.sender),
                 packageName: Value(e.packageName),

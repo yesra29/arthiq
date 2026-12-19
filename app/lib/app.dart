@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'data/app_database.dart';
-import 'data/queue_import.dart';
+import 'data/ingestion_pipeline.dart';
 import 'platform/ingestion_lifecycle.dart';
 import 'platform/queue_api.g.dart';
 
@@ -28,7 +28,7 @@ class ArthiqApp extends StatelessWidget {
       ),
       home: IngestionLifecycle(
         onTrigger: (_) async {
-          await importQueue(database, queueApi);
+          await runIngestion(database, queueApi);
         },
         child: const Scaffold(body: Center(child: Text('Arthiq'))),
       ),

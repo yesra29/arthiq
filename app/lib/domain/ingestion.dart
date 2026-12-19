@@ -17,6 +17,10 @@ enum IngestionKind {
   transferFormed,
   notATransaction,
   alreadyProcessed,
+
+  /// Processing threw; its changes were rolled back and the event stays
+  /// unprocessed so the next run retries it.
+  failed,
 }
 
 /// Result of processing one RawEvent. Carries no message text.
@@ -33,20 +37,21 @@ class IngestionOutcome {
 /// final Txn. Everything is saved as final: no inbox, no confirmation.
 ///
 /// This is pure domain logic over repository interfaces. How and when it is
-/// triggered (WorkManager, headless isolate) is deliberately NOT decided here;
-/// that depends on investigation 1.3.1.
+/// triggered (app start/resume, background worker) is not decided here.
 class IngestionService {
   IngestionService({
     required AccountRepository accounts,
     required TxnRepository txns,
     required RawEventRepository rawEvents,
     required NotificationAppAllowlist apps,
+    UnitOfWork unitOfWork = const NoTransaction(),
     BankDirectory? directory,
     CategoryRules? rules,
   }) : _accounts = accounts,
        _txns = txns,
        _raw = rawEvents,
        _apps = apps,
+       _uow = unitOfWork,
        _directory = directory ?? BankDirectory.defaults(),
        _rules = rules ?? CategoryRules.defaults();
 
@@ -54,6 +59,7 @@ class IngestionService {
   final TxnRepository _txns;
   final RawEventRepository _raw;
   final NotificationAppAllowlist _apps;
+  final UnitOfWork _uow;
   final BankDirectory _directory;
   final CategoryRules _rules;
 
@@ -68,12 +74,24 @@ class IngestionService {
       });
     final out = <IngestionOutcome>[];
     for (final e in events) {
-      out.add(await process(e));
+      try {
+        out.add(await process(e));
+      } catch (_) {
+        // Rolled back by [process]. Never log the error text: it may quote
+        // message content. The event stays unprocessed and is retried.
+        out.add(const IngestionOutcome(IngestionKind.failed));
+      }
     }
     return out;
   }
 
-  Future<IngestionOutcome> process(RawEvent event) async {
+  /// Processes one event as a single unit of work: the transaction changes
+  /// and the `processed` flag commit together or not at all, so replaying an
+  /// event can never create a second transaction.
+  Future<IngestionOutcome> process(RawEvent event) =>
+      _uow.run(() => _process(event));
+
+  Future<IngestionOutcome> _process(RawEvent event) async {
     final id = event.id;
     if (id != null) {
       final current = await _raw.byId(id);

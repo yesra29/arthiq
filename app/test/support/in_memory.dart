@@ -9,6 +9,27 @@ class InMemoryAccountRepository implements AccountRepository {
 
   @override
   Future<List<Account>> all() async => [Account.other, ..._accounts];
+
+  @override
+  Future<Account> add(Account account) async {
+    final saved = Account(
+      id: _accounts.fold(0, (m, a) => a.id > m ? a.id : m) + 1,
+      nickname: account.nickname,
+      bank: account.bank,
+      last4: account.last4,
+      isDefaultUpi: account.isDefaultUpi,
+    );
+    if (saved.isDefaultUpi) await setDefaultUpi(-1);
+    _accounts.add(saved);
+    return saved;
+  }
+
+  @override
+  Future<void> setDefaultUpi(int id) async {
+    for (var i = 0; i < _accounts.length; i++) {
+      _accounts[i] = _accounts[i].copyWith(isDefaultUpi: _accounts[i].id == id);
+    }
+  }
 }
 
 class InMemoryRawEventRepository implements RawEventRepository {

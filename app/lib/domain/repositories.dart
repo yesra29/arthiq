@@ -1,10 +1,32 @@
 import 'models.dart';
 
-/// Persistence boundaries. The domain is independent of the database; Drift
-/// implementations come later (after investigation 1.3.1).
+/// Persistence boundaries. The domain is independent of the database; the
+/// Drift implementations live in `lib/data`.
 abstract interface class AccountRepository {
   /// All accounts, always including the synthetic [Account.other].
   Future<List<Account>> all();
+
+  /// Saves a new account and returns it with an assigned id (the id of
+  /// [account] is ignored). When [account] is the default for UPI, every
+  /// other account stops being the default, atomically.
+  Future<Account> add(Account account);
+
+  /// Makes [id] the only default-for-UPI account. Throws [StateError] if no
+  /// such account exists.
+  Future<void> setDefaultUpi(int id);
+}
+
+/// Runs several repository calls as one all-or-nothing unit.
+abstract interface class UnitOfWork {
+  Future<T> run<T>(Future<T> Function() action);
+}
+
+/// For tests and other stores that have no transactions.
+class NoTransaction implements UnitOfWork {
+  const NoTransaction();
+
+  @override
+  Future<T> run<T>(Future<T> Function() action) => action();
 }
 
 abstract interface class RawEventRepository {
