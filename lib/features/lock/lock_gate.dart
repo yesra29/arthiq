@@ -7,6 +7,9 @@ import '../../state/providers.dart';
 /// Authenticates the user on start and whenever the app returns from the
 /// background, when the app lock is enabled.
 abstract interface class Authenticator {
+  /// True when the phone has a screen lock (PIN, pattern, password) or
+  /// biometrics set up, so that authentication can actually be asked for.
+  Future<bool> isAvailable();
   Future<bool> authenticate();
 }
 
@@ -14,9 +17,18 @@ class DeviceAuthenticator implements Authenticator {
   final _auth = LocalAuthentication();
 
   @override
+  Future<bool> isAvailable() async {
+    try {
+      return await _auth.isDeviceSupported();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
   Future<bool> authenticate() async {
     try {
-      if (!await _auth.isDeviceSupported()) return true;
+      if (!await isAvailable()) return false;
       return await _auth.authenticate(localizedReason: 'Unlock Arthiq');
     } catch (_) {
       return false;
@@ -65,7 +77,10 @@ class _LockGateState extends ConsumerState<LockGate>
   Future<void> _unlock() async {
     if (_busy) return;
     _busy = true;
-    final ok = await ref.read(authenticatorProvider).authenticate();
+    final auth = ref.read(authenticatorProvider);
+    // If the phone's screen lock was removed since App lock was turned on,
+    // there is nothing to authenticate with: do not lock the user out.
+    final ok = !await auth.isAvailable() || await auth.authenticate();
     _busy = false;
     if (mounted && ok) setState(() => _locked = false);
   }

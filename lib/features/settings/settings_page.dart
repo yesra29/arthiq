@@ -6,6 +6,7 @@ import '../../domain/models.dart';
 import '../../state/providers.dart';
 import '../../ui/theme.dart';
 import '../accounts/account_form.dart';
+import '../lock/lock_gate.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -162,7 +163,7 @@ class SettingsPage extends ConsumerWidget {
               SwitchListTile(
                 secondary: const Icon(Icons.apps),
                 title: Text(app.label),
-                subtitle: Text(app.packageName),
+                subtitle: Text(_describe(app)),
                 value: app.enabled,
                 onChanged: (v) => repo.setApps([
                   for (final x in settings.apps)
@@ -192,20 +193,32 @@ class SettingsPage extends ConsumerWidget {
           ]),
           const SectionTitle('Bank SMS senders'),
           _Group([
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final s in (settings.senders.toList()..sort()))
-                    InputChip(
-                      label: Text(s),
-                      onDeleted: () =>
-                          repo.setSenders({...settings.senders}..remove(s)),
-                    ),
-                ],
+            ExpansionTile(
+              shape: const Border(),
+              collapsedShape: const Border(),
+              leading: const Icon(Icons.sms_outlined),
+              title: Text('${settings.senders.length} bank senders recognised'),
+              subtitle: const Text(
+                'Only messages from these sender IDs are considered',
               ),
+              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final s in (settings.senders.toList()..sort()))
+                        InputChip(
+                          label: Text(s),
+                          onDeleted: () =>
+                              repo.setSenders({...settings.senders}..remove(s)),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             ListTile(
               leading: Icon(Icons.add_circle_outline, color: scheme.primary),
@@ -226,9 +239,11 @@ class SettingsPage extends ConsumerWidget {
             SwitchListTile(
               secondary: const Icon(Icons.lock_outline),
               title: const Text('App lock'),
-              subtitle: const Text('Fingerprint, face or screen lock on open'),
+              subtitle: const Text(
+                'Ask for your phone\'s fingerprint, face or screen lock on open',
+              ),
               value: settings.lockEnabled,
-              onChanged: repo.setLockEnabled,
+              onChanged: (on) => _toggleLock(context, ref, on),
             ),
             const ListTile(
               leading: Icon(Icons.shield_outlined),
@@ -284,4 +299,50 @@ Future<String?> _ask(BuildContext context, String title, String initial) {
       ],
     ),
   );
+}
+
+String _describe(NotificationApp app) {
+  final seeded = NotificationAppAllowlist.seeded().apps.any(
+    (a) => a.packageName == app.packageName,
+  );
+  if (!seeded) return 'Added by you · ${app.packageName}';
+  return switch (app.kind) {
+    NotificationAppKind.payment => 'Payment app · reads payment notifications',
+    NotificationAppKind.bank => 'Bank app · reads transaction notifications',
+    NotificationAppKind.sms => 'Messages app · reads bank SMS notifications',
+  };
+}
+
+Future<void> _toggleLock(BuildContext context, WidgetRef ref, bool on) async {
+  final repo = ref.read(settingsRepoProvider);
+  if (!on) {
+    await repo.setLockEnabled(false);
+    return;
+  }
+  final auth = ref.read(authenticatorProvider);
+  if (!await auth.isAvailable()) {
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.lock_outline),
+        title: const Text('Set up a screen lock first'),
+        content: const Text(
+          'App lock uses your phone\'s own screen lock. Your phone has no PIN, '
+          'pattern, password or fingerprint set up yet. Add one in Android '
+          'Settings > Security, then turn App lock on here.',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+    return;
+  }
+  // Confirm it works before turning it on, so the user can never lock
+  // themselves out.
+  if (await auth.authenticate()) await repo.setLockEnabled(true);
 }

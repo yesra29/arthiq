@@ -13,9 +13,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/fake_queue.dart';
 
 class _Auth implements Authenticator {
-  _Auth(this.ok);
+  _Auth(this.ok, {this.available = true});
   final bool ok;
+  final bool available;
   int calls = 0;
+  @override
+  Future<bool> isAvailable() async => available;
   @override
   Future<bool> authenticate() async {
     calls++;
@@ -158,13 +161,62 @@ void main() {
     await tester.tap(find.text('Settings'));
     await settle(tester);
     await tester.dragUntilVisible(
-      find.text('com.phonepe.app'),
+      find.text('PhonePe'),
       find.byType(ListView).last,
       const Offset(0, -300),
     );
-    expect(find.text('com.phonepe.app'), findsOneWidget);
-    expect(find.text('com.dreamplug.androidapp'), findsNothing);
-    expect(find.text('net.one97.paytm'), findsNothing);
+    expect(find.text('PhonePe'), findsOneWidget);
+    expect(find.text('CRED'), findsNothing);
+    expect(find.text('Paytm'), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('app lock cannot be enabled without a phone screen lock', (
+    tester,
+  ) async {
+    await tester.runAsync(() => SettingsRepository(db).setOnboarded(true));
+    final auth = _Auth(true, available: false);
+    await tester.pumpWidget(app(db, queue, auth: auth));
+    await settle(tester);
+    await tester.tap(find.text('Settings'));
+    await settle(tester);
+    await tester.dragUntilVisible(
+      find.text('App lock'),
+      find.byType(ListView).last,
+      const Offset(0, -300),
+    );
+    await tester.tap(find.text('App lock'));
+    await settle(tester);
+    expect(find.text('Set up a screen lock first'), findsOneWidget);
+    expect(auth.calls, 0);
+    expect(
+      (await tester.runAsync(() => SettingsRepository(db).load()))!.lockEnabled,
+      isFalse,
+    );
+    await finish(tester);
+  });
+
+  testWidgets('app lock turns on after a successful authentication', (
+    tester,
+  ) async {
+    await tester.runAsync(() => SettingsRepository(db).setOnboarded(true));
+    final auth = _Auth(true);
+    await tester.pumpWidget(app(db, queue, auth: auth));
+    await settle(tester);
+    await tester.tap(find.text('Settings'));
+    await settle(tester);
+    await tester.dragUntilVisible(
+      find.text('App lock'),
+      find.byType(ListView).last,
+      const Offset(0, -300),
+    );
+    await tester.tap(find.text('App lock'));
+    await settle(tester);
+    expect(auth.calls, 1);
+    expect(
+      (await tester.runAsync(() => SettingsRepository(db).load()))!.lockEnabled,
+      isTrue,
+    );
     await finish(tester);
   });
 }
