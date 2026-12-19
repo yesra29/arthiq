@@ -75,6 +75,32 @@ and sender allow-lists, app lock, SMS backfill in the `full` flavour).
   device-tested. Android treats a force-stopped app as stopped: messages that
   arrive then are not delivered.
 
+## Run on Android
+
+One-time setup on your machine:
+
+1. Install Flutter (stable), Android Studio and the Android SDK (Android Studio
+   installs the SDK and a JDK 17+ for you).
+2. Run `flutter doctor` and fix anything it flags; accept licences with
+   `flutter doctor --android-licenses`.
+3. Open the **`app/`** folder in Android Studio (not the repo root). Android
+   Studio writes `android/local.properties` with your SDK paths itself; that
+   file is machine-specific and never committed.
+4. In `app/`: `flutter pub get`.
+
+Run (a phone with USB debugging, or an emulator):
+
+```bash
+flutter run --flavor store   # notification capture only
+flutter run --flavor full    # also SMS capture (applicationId ...arthiq.full)
+```
+
+`store` is the default flavour, so the IDE's Run button works. To run `full`
+from Android Studio, edit the run configuration and put `--flavor full` in
+"Additional run args". After installing, open Arthiq and grant notification
+access when onboarding asks. To exercise capture without a real payment, a
+debug build accepts an injected test message (the gates still apply).
+
 ## Develop
 
 Requires Flutter (stable) with the Android SDK.

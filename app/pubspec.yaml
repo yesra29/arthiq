@@ -58,6 +58,9 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  # Android has two flavours (store, full). Without this, a plain `flutter run`
+  # or the IDE's Run button fails with "no flavor" errors.
+  default-flavor: store
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
