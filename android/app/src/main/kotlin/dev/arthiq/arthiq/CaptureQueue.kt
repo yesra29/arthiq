@@ -50,8 +50,16 @@ class CaptureQueue private constructor(ctx: Context) :
             arrayOf(limit.toString())
         ).use {
             while (it.moveToNext()) {
-                out.add(QueueItem(it.getLong(0), it.getString(1), it.getString(4), it.getLong(5),
-                    it.getString(2), it.getString(3)))
+                out.add(
+                    QueueItem(
+                        id = it.getLong(0),
+                        source = it.getString(1),
+                        sender = it.getString(2),
+                        packageName = it.getString(3),
+                        body = it.getString(4),
+                        receivedAt = it.getLong(5),
+                    )
+                )
             }
         }
         return out
