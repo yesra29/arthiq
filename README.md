@@ -26,7 +26,9 @@ app/
     parser/     SMS / notification text -> transaction (pure Dart, integer paise)
     domain/     models, capture gates, account mapping, de-duplication,
                 transfer detection, categories, totals, ingestion service
-    data/       Drift database and the native-queue importer
+    data/       Drift database, repositories, settings, native-queue importer
+    state/      Riverpod providers
+    features/   onboarding, home, transactions, insights, settings, lock, accounts
     platform/   Pigeon bindings and app-lifecycle ingestion trigger
   pigeons/      Pigeon definition for the Kotlin <-> Dart API
   android/      Kotlin: capture queue, drain worker, Pigeon host
@@ -45,15 +47,26 @@ app/
    background (best effort).
 4. Kotlin never opens the Drift file.
 
-Status of the capture layer: the queue, worker, Pigeon API and importer are in
-place. The SMS receiver, notification listener and the Kotlin port of the
-capture gates are **not written yet**, so nothing in a release build writes to
-the queue. Debug builds include a receiver that injects test rows.
+Capture points: a notification listener (allow-listed payment, bank and
+SMS apps) in every build, and an SMS receiver only in the `full` flavour. The
+`store` flavour declares no SMS permissions and contains no SMS code. The
+Kotlin gates are a port of the Dart gates and are checked against a shared
+corpus (`app/test/fixtures/gate_parity.json`). Debug builds also include a
+receiver that injects test rows (gates still apply).
+
+## Features
+
+Onboarding with explicit capture disclosures, account management (only the
+last 4 digits are kept), a month dashboard with per-account cards, a filterable
+transaction list with edit, delete and manual add, insights (categories,
+six-month trend, top merchants), settings (capture status, notification-app
+and sender allow-lists, app lock, SMS backfill in the `full` flavour).
 
 ## Verification status
 
-- Verified (run on a Linux machine): Dart code, Drift import logic, Pigeon and
-  Drift code generation, `flutter analyze`, `flutter test`.
+- Verified (run on a Linux machine): Dart code, Drift import logic, widget
+  flows, Pigeon and Drift code generation, `flutter analyze`, `flutter test`,
+  and the pure-Kotlin gates (compiled and run on a JVM against the corpus).
 - **Not verified:** Android compilation of the Kotlin code and Gradle setup,
   and every real-device behaviour: the headless-engine worker, WorkManager
   timing and quotas, notification-listener and SMS delivery, behaviour after

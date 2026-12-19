@@ -2,10 +2,13 @@ import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'app.dart';
 import 'data/app_database.dart';
 import 'data/ingestion_pipeline.dart';
 import 'platform/queue_api.g.dart';
+import 'state/providers.dart';
 
 /// Entrypoint run by the Kotlin `DrainWorker` in a headless Flutter engine.
 /// Must live in this library: the worker starts it by function name.
@@ -28,5 +31,13 @@ Future<void> ingestMain() async {
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(ArthiqApp(database: AppDatabase(), queueApi: QueueHostApi()));
+  runApp(
+    ProviderScope(
+      overrides: [
+        databaseProvider.overrideWithValue(AppDatabase()),
+        queueApiProvider.overrideWithValue(QueueHostApi()),
+      ],
+      child: const ArthiqApp(),
+    ),
+  );
 }

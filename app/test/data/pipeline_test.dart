@@ -8,7 +8,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../domain/helpers.dart' show hdfcDebit250, hdfcDebit500, sbiCredit500;
-import 'queue_import_test.dart' show FakeQueue;
+import '../support/fake_queue.dart';
 
 const _debit250 = hdfcDebit250;
 const _transferOut = hdfcDebit500;

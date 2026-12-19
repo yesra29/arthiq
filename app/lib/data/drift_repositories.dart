@@ -84,8 +84,17 @@ class DriftAccountRepository implements AccountRepository {
         AccountsCompanion(nickname: Value(nickname)),
       );
 
-  Future<void> remove(int id) =>
-      (_db.delete(_db.accounts)..where((t) => t.id.equals(id))).go();
+  /// Deletes the account. Its transactions are kept and move to the Other
+  /// account, so history and totals never silently disappear.
+  Future<void> remove(int id) => _db.transaction(() async {
+    await (_db.update(_db.txns)..where((t) => t.accountId.equals(id))).write(
+      const TxnsCompanion(accountId: Value(kOtherAccountId)),
+    );
+    await (_db.update(_db.txns)..where((t) => t.toAccountId.equals(id))).write(
+      const TxnsCompanion(toAccountId: Value(null)),
+    );
+    await (_db.delete(_db.accounts)..where((t) => t.id.equals(id))).go();
+  });
 }
 
 class DriftRawEventRepository implements RawEventRepository {

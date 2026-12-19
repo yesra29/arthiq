@@ -1,0 +1,122 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/app_database.dart';
+import '../data/drift_repositories.dart';
+import '../data/ingestion_pipeline.dart';
+import '../data/settings_repository.dart';
+import '../domain/models.dart';
+import '../domain/totals.dart';
+import '../platform/queue_api.g.dart';
+
+/// Overridden in `main` (and in tests) with the real database / queue.
+final databaseProvider = Provider<AppDatabase>(
+  (ref) => throw UnimplementedError('databaseProvider must be overridden'),
+);
+final queueApiProvider = Provider<QueueHostApi>(
+  (ref) => throw UnimplementedError('queueApiProvider must be overridden'),
+);
+
+final accountRepoProvider = Provider(
+  (ref) => DriftAccountRepository(ref.watch(databaseProvider)),
+);
+final txnRepoProvider = Provider(
+  (ref) => DriftTxnRepository(ref.watch(databaseProvider)),
+);
+final settingsRepoProvider = Provider(
+  (ref) => SettingsRepository(ref.watch(databaseProvider)),
+);
+
+/// Real accounts only (the synthetic Other account is not included).
+final accountsProvider = StreamProvider<List<Account>>(
+  (ref) => ref.watch(accountRepoProvider).watch(),
+);
+
+final settingsProvider = StreamProvider<Settings>(
+  (ref) => ref.watch(settingsRepoProvider).watch(),
+);
+
+/// Pushes the gate configuration to Kotlin whenever settings change.
+final gateSyncProvider = Provider<void>((ref) {
+  final settings = ref.watch(settingsProvider).value;
+  if (settings == null) return;
+  final api = ref.read(queueApiProvider);
+  () async {
+    try {
+      await api.setGateConfig(settings.toGateConfig());
+    } catch (_) {
+      // Native side unavailable (tests, desktop). Capture keeps its defaults.
+    }
+  }();
+});
+
+class MonthNotifier extends Notifier<DateTime> {
+  @override
+  DateTime build() {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month);
+  }
+
+  void previous() => state = DateTime(state.year, state.month - 1);
+  void next() => state = DateTime(state.year, state.month + 1);
+  void set(DateTime d) => state = DateTime(d.year, d.month);
+}
+
+final selectedMonthProvider = NotifierProvider<MonthNotifier, DateTime>(
+  MonthNotifier.new,
+);
+
+DateTime _monthEnd(DateTime m) =>
+    DateTime(m.year, m.month + 1).subtract(const Duration(milliseconds: 1));
+
+/// Transactions of the selected month, newest first.
+final monthTxnsProvider = StreamProvider<List<Txn>>((ref) {
+  final m = ref.watch(selectedMonthProvider);
+  return ref
+      .watch(txnRepoProvider)
+      .watchBetween(DateTime(m.year, m.month), _monthEnd(m));
+});
+
+final monthTotalsProvider = Provider<MonthlyTotals?>((ref) {
+  final txns = ref.watch(monthTxnsProvider).value;
+  final accounts = ref.watch(accountsProvider).value;
+  if (txns == null || accounts == null) return null;
+  final m = ref.watch(selectedMonthProvider);
+  return TotalsCalculator.forMonth(
+    txns,
+    year: m.year,
+    month: m.month,
+    accounts: accounts,
+  );
+});
+
+/// The last six months up to and including the selected one (for insights).
+final trendTxnsProvider = StreamProvider<List<Txn>>((ref) {
+  final m = ref.watch(selectedMonthProvider);
+  return ref
+      .watch(txnRepoProvider)
+      .watchBetween(DateTime(m.year, m.month - 5), _monthEnd(m));
+});
+
+final captureStatusProvider = FutureProvider.autoDispose<CaptureStatus>(
+  (ref) => ref.watch(queueApiProvider).captureStatus(),
+);
+
+/// Runs the full pipeline: native queue -> Drift -> transactions.
+class IngestionController extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  Future<void> run() async {
+    final r = await runIngestion(
+      ref.read(databaseProvider),
+      ref.read(queueApiProvider),
+      apps: ref.read(settingsProvider).value?.appAllowlist,
+    );
+    state += r.outcomes.length;
+    ref.invalidate(captureStatusProvider);
+  }
+}
+
+final ingestionProvider = NotifierProvider<IngestionController, int>(
+  IngestionController.new,
+);

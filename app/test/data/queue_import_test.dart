@@ -1,36 +1,9 @@
 import 'package:arthiq/data/app_database.dart';
 import 'package:arthiq/data/queue_import.dart';
-import 'package:arthiq/platform/queue_api.g.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class FakeQueue extends QueueHostApi {
-  final pending = <int, QueueItem>{};
-
-  void add(int id) => pending[id] = QueueItem(
-    id: id,
-    source: 'sms',
-    sender: 'XX-FAKEBK-S',
-    body: 'fake body $id',
-    receivedAt: id,
-  );
-
-  @override
-  Future<List<QueueItem>> fetchPending(int limit) async =>
-      pending.values.take(limit).toList();
-
-  @override
-  Future<void> ack(List<int> ids) async => ids.forEach(pending.remove);
-
-  @override
-  Future<int> pendingCount() async => pending.length;
-
-  @override
-  Future<void> ingestDone(int imported) async {}
-
-  @override
-  Future<void> scheduleDrain() async {}
-}
+import '../support/fake_queue.dart';
 
 void main() {
   late AppDatabase db;

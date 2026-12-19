@@ -1,20 +1,149 @@
 import 'package:arthiq/app.dart';
 import 'package:arthiq/data/app_database.dart';
+import 'package:arthiq/data/drift_repositories.dart';
+import 'package:arthiq/data/settings_repository.dart';
+import 'package:arthiq/domain/models.dart';
+import 'package:arthiq/features/lock/lock_gate.dart';
+import 'package:arthiq/state/providers.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'data/queue_import_test.dart' show FakeQueue;
+import 'support/fake_queue.dart';
+
+class _Auth implements Authenticator {
+  _Auth(this.ok);
+  final bool ok;
+  int calls = 0;
+  @override
+  Future<bool> authenticate() async {
+    calls++;
+    return ok;
+  }
+}
+
+Future<void> settle(WidgetTester t) async {
+  for (var i = 0; i < 5; i++) {
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 60)),
+    );
+    await t.pump();
+  }
+}
+
+Widget app(AppDatabase db, FakeQueue q, {Authenticator? auth}) => ProviderScope(
+  overrides: [
+    databaseProvider.overrideWithValue(db),
+    queueApiProvider.overrideWithValue(q),
+    if (auth != null) authenticatorProvider.overrideWithValue(auth),
+  ],
+  child: const ArthiqApp(),
+);
 
 void main() {
-  testWidgets('app starts and drains the queue on start', (tester) async {
-    final db = AppDatabase(NativeDatabase.memory());
-    final queue = FakeQueue()..add(1);
-    await tester.pumpWidget(ArthiqApp(database: db, queueApi: queue));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+  late AppDatabase db;
+  late FakeQueue queue;
+
+  setUp(() {
+    db = AppDatabase(NativeDatabase.memory());
+    queue = FakeQueue();
+  });
+
+  Future<void> finish(WidgetTester t) async {
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+    await t.runAsync(() => db.close().timeout(const Duration(seconds: 5)));
+  }
+
+  testWidgets('first run shows onboarding; finishing it opens Home', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(db, queue));
+    await settle(tester);
+    expect(find.text('Your spending, tracked automatically.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('onboarding-next')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('onboarding-next')));
+    await tester.pump();
+    expect(find.text('Allow notification access'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('allow-notifications')));
+    await settle(tester);
+    expect(queue.notificationSettingsOpened, 1);
+
+    await tester.tap(find.byKey(const Key('onboarding-next')));
+    await settle(tester);
+    expect(find.text('Credited'), findsOneWidget);
+    expect((await SettingsRepository(db).load()).onboarded, isTrue);
+    // Gate config was pushed to the native side.
+    expect(queue.gateConfig, isNotNull);
+    await finish(tester);
+  });
+
+  testWidgets('home shows month totals from stored transactions', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await SettingsRepository(db).setOnboarded(true);
+      final acc = await DriftAccountRepository(db).add(
+        Account.fromNumber(id: 0, nickname: 'Salary', accountNumber: '1234'),
+      );
+      final now = DateTime.now();
+      final txns = DriftTxnRepository(db);
+      await txns.insert(
+        Txn(
+          accountId: acc.id,
+          type: TxnType.debit,
+          amountPaise: 25000,
+          date: now,
+          source: TxnSource.manual,
+        ),
+      );
+      await txns.insert(
+        Txn(
+          accountId: acc.id,
+          type: TxnType.credit,
+          amountPaise: 100000,
+          date: now,
+          source: TxnSource.manual,
+        ),
+      );
+    });
+    await tester.pumpWidget(app(db, queue));
+    await settle(tester);
+    expect(find.byKey(const Key('figure-Spent')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('figure-Spent'))).data,
+      '₹250',
     );
-    expect(find.text('Arthiq'), findsOneWidget);
-    expect(queue.pending, isEmpty);
-    await tester.runAsync(db.close);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('figure-Credited'))).data,
+      '₹1,000',
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('figure-Net'))).data,
+      '+₹750',
+    );
+    expect(find.text('Salary  ••1234'), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('app lock blocks content until authentication succeeds', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final r = SettingsRepository(db);
+      await r.setOnboarded(true);
+      await r.setLockEnabled(true);
+    });
+    final auth = _Auth(false);
+    await tester.pumpWidget(app(db, queue, auth: auth));
+    await settle(tester);
+    expect(find.text('Credited'), findsNothing);
+    expect(find.text('Unlock'), findsOneWidget);
+    expect(auth.calls, greaterThan(0));
+    await finish(tester);
   });
 }

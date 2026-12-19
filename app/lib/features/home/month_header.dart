@@ -1,0 +1,49 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../state/providers.dart';
+import '../../ui/format.dart';
+
+/// Month picker shared by Home, Transactions and Insights.
+class MonthHeader extends ConsumerWidget {
+  const MonthHeader({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final m = ref.watch(selectedMonthProvider);
+    final now = DateTime.now();
+    final atCurrent = m.year == now.year && m.month == now.month;
+    final notifier = ref.read(selectedMonthProvider.notifier);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        IconButton(
+          tooltip: 'Previous month',
+          icon: const Icon(Icons.chevron_left),
+          onPressed: notifier.previous,
+        ),
+        TextButton(
+          onPressed: () async {
+            final picked = await showDatePicker(
+              context: context,
+              initialDate: m,
+              firstDate: DateTime(2015),
+              lastDate: DateTime(now.year, now.month + 1, 0),
+              helpText: 'Pick any day in the month',
+            );
+            if (picked != null) notifier.set(picked);
+          },
+          child: Text(
+            monthLabel(m),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        IconButton(
+          tooltip: 'Next month',
+          icon: const Icon(Icons.chevron_right),
+          onPressed: atCurrent ? null : notifier.next,
+        ),
+      ],
+    );
+  }
+}

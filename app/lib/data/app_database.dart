@@ -85,8 +85,18 @@ class MonthStatuses extends Table {
   Set<Column> get primaryKey => {accountId, year, month};
 }
 
+/// Simple key/value settings (allowlists, onboarding, lock). No financial data.
+@DataClassName('SettingRow')
+class AppSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
 /// The Dart-owned application database. Kotlin never opens this file.
-@DriftDatabase(tables: [RawEvents, Accounts, Txns, MonthStatuses])
+@DriftDatabase(tables: [RawEvents, Accounts, Txns, MonthStatuses, AppSettings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(
