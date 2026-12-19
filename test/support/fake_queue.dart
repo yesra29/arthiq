@@ -10,6 +10,9 @@ class FakeQueue extends QueueHostApi {
   bool smsGranted = false;
   int notificationSettingsOpened = 0;
 
+  /// Packages that count as installed; null means all of them.
+  Set<String>? installed;
+
   void add(int id, {String? body, String sender = 'XX-FAKEBK-S'}) =>
       pending[id] = QueueItem(
         id: id,
@@ -53,7 +56,7 @@ class FakeQueue extends QueueHostApi {
 
   @override
   Future<List<String>> installedPackages(List<String> packageNames) async =>
-      packageNames;
+      packageNames.where((p) => installed?.contains(p) ?? true).toList();
 
   @override
   Future<bool> requestSmsPermission() async => smsGranted = true;

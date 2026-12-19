@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../state/providers.dart';
+import '../../ui/theme.dart';
 import '../accounts/account_form.dart';
 
 /// Three steps: how it works, accounts, then capture permissions. Permission
@@ -59,22 +60,46 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   Widget _intro() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('Arthiq', style: Theme.of(context).textTheme.displaySmall),
-      const SizedBox(height: 12),
+      const SizedBox(height: 24),
+      Container(
+        width: 88,
+        height: 88,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [brandColor, brandDeep],
+          ),
+        ),
+        child: const Icon(Icons.trending_up, size: 46, color: Colors.white),
+      ),
+      const SizedBox(height: 28),
+      Text(
+        'Arthiq',
+        style: Theme.of(context).textTheme.displayMedium
+            ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1.5),
+      ),
+      const SizedBox(height: 8),
       Text(
         'Your spending, tracked automatically.',
         style: Theme.of(context).textTheme.titleLarge,
       ),
-      const SizedBox(height: 16),
-      const Text(
-        'Arthiq reads payment notifications on this phone and turns them into '
-        'a clear month-by-month picture. There is nothing to confirm or type.',
+      const SizedBox(height: 28),
+      const _Point(
+        Icons.bolt,
+        'Fully automatic',
+        'Payment alerts become transactions. Nothing to confirm or type.',
       ),
-      const SizedBox(height: 12),
-      const Text(
-        'Everything stays on this device. There is no account, no server and '
-        'no analytics. Transfers between your own accounts are not counted as '
-        'spending.',
+      const _Point(
+        Icons.lock_outline,
+        'Private by design',
+        'No account, no server, no analytics. Everything stays on this phone.',
+      ),
+      const _Point(
+        Icons.swap_horiz,
+        'Smart about transfers',
+        'Moving money between your own accounts is not counted as spending.',
       ),
     ],
   );
@@ -181,4 +206,43 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       ],
     );
   }
+}
+
+class _Point extends StatelessWidget {
+  const _Point(this.icon, this.title, this.body);
+  final IconData icon;
+  final String title;
+  final String body;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.primaryContainer,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            icon,
+            size: 22,
+            color: Theme.of(context).colorScheme.onPrimaryContainer,
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              Text(body),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }

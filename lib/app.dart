@@ -9,6 +9,7 @@ import 'features/settings/settings_page.dart';
 import 'features/transactions/transactions_page.dart';
 import 'platform/ingestion_lifecycle.dart';
 import 'state/providers.dart';
+import 'ui/theme.dart';
 
 /// Application root. Requires [databaseProvider] and [queueApiProvider] to be
 /// overridden by the enclosing `ProviderScope`.
@@ -20,15 +21,8 @@ class ArthiqApp extends ConsumerWidget {
     ref.watch(gateSyncProvider);
     return MaterialApp(
       title: 'Arthiq',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.teal,
-          brightness: Brightness.dark,
-        ),
-      ),
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
       home: LockGate(
         child: IngestionLifecycle(
           onTrigger: (_) => ref.read(ingestionProvider.notifier).run(),

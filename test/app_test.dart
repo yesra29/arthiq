@@ -126,7 +126,8 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('figure-Net'))).data,
       '+₹750',
     );
-    expect(find.text('Salary  ••1234'), findsOneWidget);
+    expect(find.text('Salary'), findsOneWidget);
+    expect(find.text('••1234'), findsOneWidget);
     await finish(tester);
   });
 
@@ -144,6 +145,26 @@ void main() {
     expect(find.text('Credited'), findsNothing);
     expect(find.text('Unlock'), findsOneWidget);
     expect(auth.calls, greaterThan(0));
+    await finish(tester);
+  });
+
+  testWidgets('settings lists only apps installed on the device', (
+    tester,
+  ) async {
+    await tester.runAsync(() => SettingsRepository(db).setOnboarded(true));
+    queue.installed = {'com.phonepe.app'};
+    await tester.pumpWidget(app(db, queue));
+    await settle(tester);
+    await tester.tap(find.text('Settings'));
+    await settle(tester);
+    await tester.dragUntilVisible(
+      find.text('com.phonepe.app'),
+      find.byType(ListView).last,
+      const Offset(0, -300),
+    );
+    expect(find.text('com.phonepe.app'), findsOneWidget);
+    expect(find.text('com.dreamplug.androidapp'), findsNothing);
+    expect(find.text('net.one97.paytm'), findsNothing);
     await finish(tester);
   });
 }

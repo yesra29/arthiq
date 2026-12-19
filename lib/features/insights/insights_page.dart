@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
 import '../../ui/format.dart';
+import '../../ui/theme.dart';
 import '../home/month_header.dart';
 
 /// Pure aggregation, kept apart from widgets so it can be tested.
@@ -75,11 +76,7 @@ class InsightsPage extends ConsumerWidget {
       body = ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
-            'Spending by category',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
+          const SectionTitle('Spending by category'),
           if (cats.isEmpty)
             const Padding(
               padding: EdgeInsets.all(24),
@@ -116,8 +113,7 @@ class InsightsPage extends ConsumerWidget {
               ),
           ],
           const SizedBox(height: 16),
-          Text('Last 6 months', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
+          const SectionTitle('Last 6 months'),
           SizedBox(
             height: 180,
             child: BarChart(
@@ -162,7 +158,7 @@ class InsightsPage extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Text('Top merchants', style: Theme.of(context).textTheme.titleMedium),
+          const SectionTitle('Top merchants'),
           for (final m in ins.topMerchants())
             ListTile(
               dense: true,

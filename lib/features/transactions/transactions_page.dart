@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
 import '../../state/providers.dart';
+import '../../ui/category_style.dart';
 import '../../ui/format.dart';
+import '../../ui/theme.dart';
 import '../home/month_header.dart';
 import 'categories.dart';
 import 'txn_editor.dart';
@@ -101,39 +103,76 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                     ),
                   );
                 }
+                final rows = <Object>[];
+                DateTime? day;
+                for (final t in list) {
+                  final d = DateTime(t.date.year, t.date.month, t.date.day);
+                  if (day != d) {
+                    day = d;
+                    rows.add(d);
+                  }
+                  rows.add(t);
+                }
                 return ListView.builder(
-                  itemCount: list.length,
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                  itemCount: rows.length,
                   itemBuilder: (_, i) {
-                    final t = list[i];
+                    final r = rows[i];
+                    if (r is DateTime) {
+                      return SectionTitle(formatDate(r));
+                    }
+                    final t = r as Txn;
                     final color = switch (t.type) {
-                      TxnType.credit => Colors.green.shade700,
-                      TxnType.debit => scheme.error,
+                      TxnType.credit => creditColor(context),
+                      TxnType.debit => debitColor(context),
                       TxnType.transfer => scheme.outline,
                     };
-                    return ListTile(
-                      title: Text(
-                        t.merchant ??
-                            (t.type == TxnType.transfer
-                                ? 'Transfer'
-                                : 'Unknown'),
-                      ),
-                      subtitle: Text(
-                        '${formatDate(t.date)} · ${names[t.accountId] ?? ''}'
-                        '${t.type == TxnType.transfer ? '' : ' · ${t.category.name}'}',
-                      ),
-                      trailing: Text(
-                        formatRupees(
-                          t.type == TxnType.debit
-                              ? -t.amountPaise
-                              : t.amountPaise,
-                          sign: t.type == TxnType.credit,
+                    final cat = t.type == TxnType.transfer
+                        ? Category.transfer
+                        : t.category;
+                    return Card(
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 4,
                         ),
-                        style: TextStyle(
-                          color: color,
-                          fontWeight: FontWeight.w600,
+                        leading: CircleAvatar(
+                          backgroundColor: categoryColor(cat)
+                              .withValues(alpha: 0.14),
+                          child: Icon(
+                            categoryIcon(cat),
+                            color: categoryColor(cat),
+                            size: 20,
+                          ),
                         ),
+                        title: Text(
+                          t.merchant ??
+                              (t.type == TxnType.transfer
+                                  ? 'Transfer'
+                                  : 'Unknown'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          '${names[t.accountId] ?? ''}'
+                          '${t.type == TxnType.transfer ? '' : ' · ${t.category.name}'}',
+                        ),
+                        trailing: Text(
+                          formatRupees(
+                            t.type == TxnType.debit
+                                ? -t.amountPaise
+                                : t.amountPaise,
+                            sign: t.type == TxnType.credit,
+                          ),
+                          style: TextStyle(
+                            color: color,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                          ),
+                        ),
+                        onTap: () => showTxnEditor(context, ref, existing: t),
                       ),
-                      onTap: () => showTxnEditor(context, ref, existing: t),
                     );
                   },
                 );

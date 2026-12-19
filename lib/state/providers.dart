@@ -4,6 +4,7 @@ import '../data/app_database.dart';
 import '../data/drift_repositories.dart';
 import '../data/ingestion_pipeline.dart';
 import '../data/settings_repository.dart';
+import '../domain/allowlists.dart';
 import '../domain/models.dart';
 import '../domain/totals.dart';
 import '../platform/queue_api.g.dart';
@@ -114,9 +115,29 @@ class IngestionController extends Notifier<int> {
     );
     state += r.outcomes.length;
     ref.invalidate(captureStatusProvider);
+    ref.invalidate(installedAppsProvider);
   }
 }
 
 final ingestionProvider = NotifierProvider<IngestionController, int>(
   IngestionController.new,
 );
+
+/// Allow-listed packages that are actually installed on this device. Custom
+/// apps the user added by package name are always included.
+final installedAppsProvider = FutureProvider.autoDispose<Set<String>>((
+  ref,
+) async {
+  final settings = await ref.watch(settingsProvider.future);
+  final seeded = NotificationAppAllowlist.seeded().apps
+      .map((a) => a.packageName)
+      .toSet();
+  final all = settings.apps.map((a) => a.packageName).toList();
+  List<String> installed;
+  try {
+    installed = await ref.read(queueApiProvider).installedPackages(all);
+  } catch (_) {
+    installed = all; // native side unavailable: show everything
+  }
+  return {...installed, ...all.where((p) => !seeded.contains(p))};
+});
