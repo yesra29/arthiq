@@ -47,10 +47,13 @@ test/         parser/, domain/, data/ and app tests
    background (best effort).
 4. Kotlin never opens the Drift file.
 
-Capture points: a notification listener (allow-listed payment, bank and
-SMS apps) in every build, and an SMS receiver only in the `full` flavour. The
-`store` flavour declares no SMS permissions and contains no SMS code. The
-Kotlin gates are a port of the Dart gates and are checked against a shared
+Capture points, identical in every build: a notification listener
+(allow-listed payment, bank and SMS apps), an SMS receiver (`RECEIVE_SMS`) and
+a user-triggered backfill of the last three months of SMS (`READ_SMS`). The
+`store` and `full` flavours share all code, the manifest and every capability;
+they differ only in packaging (application ID, version name, signing key).
+Each capture permission is requested only after a prominent in-app disclosure
+and an explicit "Agree and continue". The Kotlin gates are a port of the Dart gates and are checked against a shared
 corpus (`test/fixtures/gate_parity.json`). Debug builds also include a
 receiver that injects test rows (gates still apply).
 
@@ -60,7 +63,7 @@ Onboarding with explicit capture disclosures, account management (only the
 last 4 digits are kept), a month dashboard with per-account cards, a filterable
 transaction list with edit, delete and manual add, insights (categories,
 six-month trend, top merchants), settings (capture status, notification-app
-and sender allow-lists, app lock, SMS backfill in the `full` flavour).
+and sender allow-lists, app lock, SMS backfill).
 
 ## Verification status
 
@@ -91,8 +94,9 @@ One-time setup on your machine:
 Run (a phone with USB debugging, or an emulator):
 
 ```bash
-flutter run --flavor store   # notification capture only
-flutter run --flavor full    # also SMS capture (applicationId ...arthiq.full)
+flutter run --flavor store   # Play flavour (applicationId dev.arthiq.arthiq)
+flutter run --flavor full    # personal flavour (applicationId ...arthiq.full)
+# Both have the same features, including SMS capture.
 ```
 
 `store` is the default flavour, so the IDE's Run button works. To run `full`
@@ -122,3 +126,28 @@ dart run build_runner build
 
 Test fixtures are synthetic. Never commit real SMS text, names, account numbers
 or VPAs.
+
+## Release builds and signing
+
+Release builds need signing keys. Copy `android/key.properties.example` to
+`android/key.properties` (git-ignored, as are `*.jks`/`*.keystore`) and fill it
+in. A release build fails with a clear message if the key for its flavour is
+missing; it never falls back to the debug key.
+
+```bash
+flutter build appbundle --release --flavor store   # Google Play (upload key)
+flutter build apk --release --flavor full          # direct install (personal key)
+```
+
+The `store` and `full` apps have different application IDs and signing keys, so
+they install side by side and keep separate data.
+
+## Google Play
+
+The app declares `READ_SMS` and `RECEIVE_SMS`, which Play restricts. Before
+publishing, the Play Console Permissions Declaration Form must be approved for
+"SMS-based money management" (subject to Google's review; approval is not
+guaranteed). If it is rejected, the Play release is held: no reduced build is
+published. The notification listener must also be described in the privacy
+policy and Data safety form. See Google's "Use of SMS or Call Log permission
+groups" and "Permissions and APIs that Access Sensitive Information" policies.

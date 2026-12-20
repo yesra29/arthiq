@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../state/providers.dart';
 import '../../ui/theme.dart';
 import '../accounts/account_form.dart';
+import '../consent/capture_disclosure.dart';
 
 /// Three steps: how it works, accounts, then capture permissions. Permission
 /// requests happen only after an explicit tap on the disclosure.
@@ -199,8 +200,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 : 'Allow notification access',
           ),
           onPressed: () async {
-            await ref.read(queueApiProvider).openNotificationAccessSettings();
-            ref.invalidate(captureStatusProvider);
+            await enableNotificationAccess(context, ref);
           },
         ),
         if (status?.smsCaptureAvailable == true) ...[
@@ -219,8 +219,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   : 'Allow SMS access',
             ),
             onPressed: () async {
-              await ref.read(queueApiProvider).requestSmsPermission();
-              ref.invalidate(captureStatusProvider);
+              await enableSmsCapture(context, ref);
             },
           ),
         ],

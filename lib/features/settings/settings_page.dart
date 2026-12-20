@@ -8,6 +8,7 @@ import '../../domain/models.dart';
 import '../../state/providers.dart';
 import '../../ui/theme.dart';
 import '../accounts/account_form.dart';
+import '../consent/capture_disclosure.dart';
 import '../lock/lock_gate.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -95,7 +96,7 @@ class SettingsPage extends ConsumerWidget {
                     ? 'On. Payment notifications are captured.'
                     : 'Off. Tap to turn it on.',
               ),
-              onTap: () => api.openNotificationAccessSettings(),
+              onTap: () => enableNotificationAccess(context, ref),
             ),
             if (status?.smsCaptureAvailable == true) ...[
               ListTile(
@@ -108,10 +109,7 @@ class SettingsPage extends ConsumerWidget {
                 ),
                 onTap: status.smsPermissionGranted
                     ? null
-                    : () async {
-                        await api.requestSmsPermission();
-                        ref.invalidate(captureStatusProvider);
-                      },
+                    : () => enableSmsCapture(context, ref),
               ),
               if (status.smsPermissionGranted)
                 ListTile(

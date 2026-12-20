@@ -10,6 +10,7 @@ import '../../ui/category_style.dart';
 import '../../ui/format.dart';
 import '../../ui/theme.dart';
 import '../accounts/account_form.dart';
+import '../consent/capture_disclosure.dart';
 import '../accounts/accounts_page.dart';
 import '../transactions/txn_detail_page.dart';
 import '../transactions/txn_editor.dart';
@@ -60,9 +61,7 @@ class HomePage extends ConsumerWidget {
                 children: [
                   if (status != null && !capturing)
                     _CaptureBanner(
-                      onTap: () => ref
-                          .read(queueApiProvider)
-                          .openNotificationAccessSettings(),
+                      onTap: () => enableNotificationAccess(context, ref),
                     ),
                   if (totals == null)
                     Padding(

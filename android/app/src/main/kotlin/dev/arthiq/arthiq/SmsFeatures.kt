@@ -4,7 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.net.Uri
 
-/** `full` flavour: RECEIVE_SMS capture plus the optional READ_SMS backfill. */
+/** RECEIVE_SMS capture plus the user-triggered READ_SMS backfill. Same in every flavour. */
 object SmsFeatures {
     const val available = true
     val permissions: Array<String> = arrayOf(Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS)

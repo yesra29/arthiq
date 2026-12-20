@@ -1,8 +1,13 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val registeredSigning = mutableSetOf<String>()
 
 android {
     namespace = "dev.arthiq.arthiq"
@@ -16,11 +21,34 @@ android {
 
     buildFeatures { buildConfig = true }
 
+    // Release signing keys come from android/key.properties (never committed;
+    // see key.properties.example). `play` is the Play upload key for `store`,
+    // `personal` is the key for direct-install `full` APKs.
+    val keyProps = Properties().apply {
+        val f = rootProject.file("key.properties")
+        if (f.exists()) FileInputStream(f).use { load(it) }
+    }
+    fun registerSigning(name: String) {
+        if (keyProps.getProperty("$name.storeFile") == null) return
+        registeredSigning += name
+        signingConfigs.create(name) {
+            storeFile = rootProject.file(keyProps.getProperty("$name.storeFile"))
+            storePassword = keyProps.getProperty("$name.storePassword")
+            keyAlias = keyProps.getProperty("$name.keyAlias")
+            keyPassword = keyProps.getProperty("$name.keyPassword")
+        }
+    }
+    registerSigning("play")
+    registerSigning("personal")
+
     flavorDimensions += "distribution"
+    // Both flavours contain the same code, manifest and capabilities (notification
+    // capture, SMS capture, SMS backfill). They differ only in packaging: the
+    // application ID, the version name and which key signs the release.
     productFlavors {
-        // Notifications (payment, bank and SMS apps) + manual add. No SMS permissions.
+        // Google Play release.
         create("store") { dimension = "distribution" }
-        // Everything in `store` plus RECEIVE_SMS and the optional READ_SMS backfill.
+        // Direct-install release; installs alongside the Play app.
         create("full") {
             dimension = "distribution"
             applicationIdSuffix = ".full"
@@ -45,9 +73,24 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Signing is attached per flavour below, once the flavours exist.
+        }
+    }
+
+    productFlavors.getByName("store").signingConfig = signingConfigs.findByName("play")
+    productFlavors.getByName("full").signingConfig = signingConfigs.findByName("personal")
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val signingName = if (variant.flavorName == "full") "personal" else "play"
+        if (signingName !in registeredSigning) {
+            throw GradleException(
+                "Release signing for '${variant.flavorName}' needs android/key.properties " +
+                    "with $signingName.storeFile, $signingName.storePassword, " +
+                    "$signingName.keyAlias and $signingName.keyPassword. " +
+                    "See android/key.properties.example."
+            )
         }
     }
 }

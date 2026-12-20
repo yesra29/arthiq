@@ -1,0 +1,11 @@
+# Copy to android/key.properties (git-ignored) and fill in. Paths are relative to android/.
+# Play upload key, used for the `store` flavour (Google Play app bundle):
+play.storeFile=../../keys/arthiq-play-upload.jks
+play.storePassword=
+play.keyAlias=arthiq-play
+play.keyPassword=
+# Personal key, used for the `full` flavour (direct-install APK):
+personal.storeFile=../../keys/arthiq-personal.jks
+personal.storePassword=
+personal.keyAlias=arthiq-personal
+personal.keyPassword=

@@ -85,6 +85,11 @@ void main() {
 
     await tester.tap(find.byKey(const Key('allow-notifications')));
     await settle(tester);
+    // The prominent disclosure comes first; Android's screen is not opened yet.
+    expect(find.byKey(const Key('notification-disclosure')), findsOneWidget);
+    expect(queue.notificationSettingsOpened, 0);
+    await tester.tap(find.byKey(const Key('disclosure-agree')));
+    await settle(tester);
     expect(queue.notificationSettingsOpened, 1);
 
     await tester.tap(find.byKey(const Key('onboarding-next')));
@@ -93,6 +98,41 @@ void main() {
     expect((await SettingsRepository(db).load()).onboarded, isTrue);
     // Gate config was pushed to the native side.
     expect(queue.gateConfig, isNotNull);
+    await finish(tester);
+  });
+
+  testWidgets('SMS permission is requested only after explicit consent', (
+    tester,
+  ) async {
+    queue.smsAvailable = true;
+    await phone(tester, app(db, queue));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('onboarding-next')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('onboarding-next')));
+    await tester.pump();
+
+    // Declining does not request the permission.
+    await tester.ensureVisible(find.byKey(const Key('allow-sms')));
+    await tester.tap(find.byKey(const Key('allow-sms')));
+    await settle(tester);
+    expect(find.byKey(const Key('sms-disclosure')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('disclosure-decline')));
+    await settle(tester);
+    expect(queue.smsGranted, isFalse);
+
+    // Tapping outside or pressing back is not consent.
+    await tester.tap(find.byKey(const Key('allow-sms')));
+    await settle(tester);
+    await tester.tapAt(const Offset(2, 2));
+    await settle(tester);
+    expect(find.byKey(const Key('sms-disclosure')), findsOneWidget);
+    expect(queue.smsGranted, isFalse);
+
+    // Only the explicit action requests it.
+    await tester.tap(find.byKey(const Key('disclosure-agree')));
+    await settle(tester);
+    expect(queue.smsGranted, isTrue);
     await finish(tester);
   });
 

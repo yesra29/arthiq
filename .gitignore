@@ -49,3 +49,9 @@ app.*.map.json
 
 # FVM
 .fvm/
+
+# Release signing secrets
+android/key.properties
+*.jks
+*.keystore
+/keys/
