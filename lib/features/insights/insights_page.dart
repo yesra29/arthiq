@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/currency.dart';
+import '../../domain/exchange.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
 import '../../ui/format.dart';
@@ -12,21 +14,39 @@ import '../home/month_header.dart';
 
 /// Pure aggregation, kept apart from widgets so it can be tested.
 class Insights {
-  Insights(Iterable<Txn> txns, DateTime month) {
+  /// Spending in [reporting] minor units. A transaction in another currency
+  /// counts through its stored conversion; without one it is left out and
+  /// counted in [skipped] rather than added at face value.
+  Insights(
+    Iterable<Txn> txns,
+    DateTime month, {
+    this.reporting = kDefaultCurrency,
+  }) {
     for (final t in txns) {
       if (t.excludedByStatement || t.type != TxnType.debit) continue;
+      final amount = t.currencyUnconfirmed
+          ? null
+          : Conversions.inReporting(t, reporting);
+      if (amount == null) {
+        skipped++;
+        continue;
+      }
       final inMonth = t.date.year == month.year && t.date.month == month.month;
       final key = t.date.year * 12 + t.date.month;
-      trend[key] = (trend[key] ?? 0) + t.amountPaise;
+      trend[key] = (trend[key] ?? 0) + amount;
       if (!inMonth) continue;
-      byCategory[t.category.name] =
-          (byCategory[t.category.name] ?? 0) + t.amountPaise;
+      byCategory[t.category.name] = (byCategory[t.category.name] ?? 0) + amount;
       final m = t.merchant?.trim();
       if (m != null && m.isNotEmpty) {
-        byMerchant[m] = (byMerchant[m] ?? 0) + t.amountPaise;
+        byMerchant[m] = (byMerchant[m] ?? 0) + amount;
       }
     }
   }
+
+  final String reporting;
+
+  /// Debits left out for lack of a stored conversion.
+  int skipped = 0;
 
   /// Spend per (year*12+month).
   final Map<int, int> trend = {};
@@ -53,7 +73,8 @@ class InsightsPage extends ConsumerWidget {
     if (txns == null) {
       body = Center(child: CircularProgressIndicator());
     } else {
-      final ins = Insights(txns, month);
+      final reporting = ref.watch(reportingCurrencyProvider);
+      final ins = Insights(txns, month, reporting: reporting);
       final cats = ins.categoriesSorted;
       const palette = [
         forest,
@@ -77,6 +98,16 @@ class InsightsPage extends ConsumerWidget {
       body = ListView(
         padding: EdgeInsets.all(16.w),
         children: [
+          if (ins.skipped > 0)
+            Padding(
+              padding: EdgeInsets.only(bottom: 8.h),
+              child: Text(
+                key: Key('insights-partial'),
+                '${ins.skipped} transactions without an exchange rate or '
+                'confirmed currency are not included.',
+                style: TextStyle(color: mutedGreen, fontSize: 12.sp),
+              ),
+            ),
           SectionTitle('Spending by category'),
           if (cats.isEmpty)
             Padding(
@@ -110,7 +141,7 @@ class InsightsPage extends ConsumerWidget {
                   backgroundColor: palette[i % palette.length],
                 ),
                 title: Text(cats[i].key),
-                trailing: Text(formatRupees(cats[i].value)),
+                trailing: Text(formatMoney(cats[i].value, reporting)),
               ),
           ],
           SizedBox(height: 16.h),
@@ -164,7 +195,7 @@ class InsightsPage extends ConsumerWidget {
             ListTile(
               dense: true,
               title: Text(m.key),
-              trailing: Text(formatRupees(m.value)),
+              trailing: Text(formatMoney(m.value, reporting)),
             ),
           if (ins.byMerchant.isEmpty)
             Padding(padding: EdgeInsets.all(12.w), child: Text('Nothing yet')),

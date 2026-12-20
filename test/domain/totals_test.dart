@@ -14,13 +14,14 @@ Txn tx(
   accountId: account,
   toAccountId: to,
   type: type,
-  amountPaise: amount,
+  amountMinor: amount,
   date: date ?? DateTime(2025, 12, 5),
   source: TxnSource.sms,
   excludedByStatement: excluded,
 );
 
 void main() {
+  multiCurrencyTests();
   final accts = [hdfcAcct, sbiAcct];
 
   test('credited, spent and net', () {
@@ -34,9 +35,9 @@ void main() {
       month: 12,
       accounts: accts,
     );
-    expect(r.creditedPaise, 100000);
-    expect(r.spentPaise, 50000);
-    expect(r.netPaise, 50000);
+    expect(r.creditedMinor, 100000);
+    expect(r.spentMinor, 50000);
+    expect(r.netMinor, 50000);
   });
 
   test(
@@ -48,12 +49,12 @@ void main() {
         month: 12,
         accounts: accts,
       );
-      expect(r.creditedPaise, 100000);
-      expect(r.spentPaise, 0);
-      expect(r.perAccount[1]!.inPaise, 100000);
-      expect(r.perAccount[1]!.outPaise, 0);
-      expect(r.perAccount[2]!.inPaise, 0);
-      expect(r.perAccount[2]!.outPaise, 0);
+      expect(r.creditedMinor, 100000);
+      expect(r.spentMinor, 0);
+      expect(r.perAccount[1]!.of('INR').inMinor, 100000);
+      expect(r.perAccount[1]!.of('INR').outMinor, 0);
+      expect(r.perAccount[2]!.of('INR').inMinor, 0);
+      expect(r.perAccount[2]!.of('INR').outMinor, 0);
     },
   );
 
@@ -64,7 +65,7 @@ void main() {
       month: 12,
       accounts: accts,
     );
-    expect(r.spentPaise, 5000);
+    expect(r.spentMinor, 5000);
   });
 
   test('only the requested month counts', () {
@@ -78,7 +79,7 @@ void main() {
       month: 12,
       accounts: accts,
     );
-    expect(r.spentPaise, 7000);
+    expect(r.spentMinor, 7000);
   });
 
   test('every real account has a card even with no activity', () {
@@ -89,7 +90,7 @@ void main() {
       accounts: accts,
     );
     expect(r.perAccount.keys.toSet(), {1, 2});
-    expect(r.netPaise, 0);
+    expect(r.netMinor, 0);
   });
 
   test('Other account appears only when it has activity', () {
@@ -106,8 +107,8 @@ void main() {
       month: 12,
       accounts: [Account.other, ...accts],
     );
-    expect(some.perAccount[kOtherAccountId]!.outPaise, 4000);
-    expect(some.spentPaise, 4000);
+    expect(some.perAccount[kOtherAccountId]!.of('INR').outMinor, 4000);
+    expect(some.spentMinor, 4000);
   });
 
   test('integer paise are summed exactly', () {
@@ -117,6 +118,67 @@ void main() {
       month: 12,
       accounts: accts,
     );
-    expect(r.spentPaise, 10000);
+    expect(r.spentMinor, 10000);
+  });
+}
+
+Txn fx(
+  String cur,
+  int amount, {
+  TxnType type = TxnType.debit,
+  int? fxAmount,
+  String? fxCur,
+}) => Txn(
+  accountId: 1,
+  type: type,
+  amountMinor: amount,
+  currency: cur,
+  fxAmountMinor: fxAmount,
+  fxCurrency: fxCur,
+  date: DateTime(2025, 12, 5),
+  source: TxnSource.sms,
+);
+
+void multiCurrencyTests() {
+  final accts = [hdfcAcct];
+  group('multi-currency totals', () {
+    test('converted rows count, unconverted rows are reported not summed', () {
+      final r = TotalsCalculator.forMonth(
+        [
+          fx('INR', 10000),
+          fx('USD', 2500, fxAmount: 210000, fxCur: 'INR'),
+          fx('EUR', 1000),
+        ],
+        year: 2025,
+        month: 12,
+        accounts: accts,
+      );
+      expect(r.spentMinor, 220000);
+      expect(r.unconverted['EUR'], 1);
+      expect(r.isPartial, isTrue);
+    });
+
+    test('unconfirmed currency is excluded and flagged', () {
+      final r = TotalsCalculator.forMonth(
+        [fx('INR', 10000), fx('XXX', 5000)],
+        year: 2025,
+        month: 12,
+        accounts: accts,
+      );
+      expect(r.spentMinor, 10000);
+      expect(r.unconfirmed, 1);
+      expect(r.isPartial, isTrue);
+    });
+
+    test('per-account totals are kept per currency', () {
+      final r = TotalsCalculator.forMonth(
+        [fx('INR', 100), fx('USD', 300)],
+        year: 2025,
+        month: 12,
+        accounts: accts,
+      );
+      expect(r.perAccount[1]!.of('INR').outMinor, 100);
+      expect(r.perAccount[1]!.of('USD').outMinor, 300);
+    });
   });
 }

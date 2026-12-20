@@ -12,3 +12,5 @@ export 'models.dart';
 export 'repositories.dart';
 export 'totals.dart';
 export 'transfer.dart';
+export 'currency.dart';
+export 'exchange.dart';

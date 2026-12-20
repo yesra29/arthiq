@@ -7,6 +7,7 @@ class TransferDetector {
   static bool _eligible(Txn t) =>
       t.type != TxnType.transfer &&
       !t.excludedByStatement &&
+      !t.currencyUnconfirmed &&
       t.accountId != kOtherAccountId;
 
   /// The counter-leg for [candidate] among [pool], or null. A partner is an
@@ -20,7 +21,8 @@ class TransferDetector {
       if (candidate.id != null && p.id == candidate.id) continue;
       if (!_eligible(p) ||
           p.type == candidate.type ||
-          p.amountPaise != candidate.amountPaise ||
+          p.amountMinor != candidate.amountMinor ||
+          p.currency != candidate.currency ||
           p.accountId == candidate.accountId) {
         continue;
       }

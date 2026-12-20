@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/currency.dart';
+import '../../domain/exchange.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
 import '../../ui/category_style.dart';
@@ -20,6 +22,7 @@ class TxnDetailPage extends ConsumerWidget {
     TxnSource.manual => 'Cash entry (manual)',
     TxnSource.sms => 'Bank SMS',
     TxnSource.notification => 'Payment notification',
+    TxnSource.statement => 'Bank statement',
     _ => 'Auto-captured',
   };
 
@@ -37,6 +40,19 @@ class TxnDetailPage extends ConsumerWidget {
       ('Account', accountName ?? 'Other account'),
       ('Date', formatDate(t.date)),
       ('Category', cat.name),
+      (
+        'Currency',
+        t.currencyUnconfirmed
+            ? 'Not confirmed'
+            : currencyLabel(Currency.find(t.currency) ?? Currency.inr),
+      ),
+      if (t.fxAmountMinor != null && t.fxCurrency != null)
+        (
+          'Converted',
+          '${formatMoney(t.fxAmountMinor!, t.fxCurrency!)} at '
+              '${formatRateE8(t.fxRateE8!)} on ${formatDate(t.fxRateDate!)} '
+              '(${t.fxRateSource ?? 'manual'} rate)',
+        ),
       ('Source', _source),
       if (t.refNo != null && t.refNo!.isNotEmpty) ('Reference', t.refNo!),
       if (t.note != null && t.note!.isNotEmpty) ('Note', t.note!),
@@ -77,10 +93,11 @@ class TxnDetailPage extends ConsumerWidget {
                       ),
                       SizedBox(height: 6.h),
                       Text(
-                        formatRupees(
+                        formatMoney(
                           t.type == TxnType.debit
-                              ? -t.amountPaise
-                              : t.amountPaise,
+                              ? -t.amountMinor
+                              : t.amountMinor,
+                          t.currency,
                           sign: t.type == TxnType.credit,
                         ),
                         style: TextStyle(
@@ -102,6 +119,10 @@ class TxnDetailPage extends ConsumerWidget {
                     ],
                   ),
                 ),
+                if (t.currencyUnconfirmed && t.id != null) ...[
+                  SizedBox(height: 16.h),
+                  _ConfirmCurrency(txn: t),
+                ],
                 SizedBox(height: 16.h),
                 Card(
                   margin: EdgeInsets.zero,
@@ -196,6 +217,82 @@ class TxnDetailPage extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Asks the user which currency an ambiguous symbol (such as `$`) meant.
+/// Only currencies with two decimals are offered, because the amount was read
+/// with two decimals.
+class _ConfirmCurrency extends ConsumerStatefulWidget {
+  const _ConfirmCurrency({required this.txn});
+  final Txn txn;
+
+  @override
+  ConsumerState<_ConfirmCurrency> createState() => _ConfirmCurrencyState();
+}
+
+class _ConfirmCurrencyState extends ConsumerState<_ConfirmCurrency> {
+  String? _choice;
+
+  @override
+  Widget build(BuildContext context) {
+    final options = [
+      for (final c in Currency.all)
+        if (c.minorDigits == 2) c,
+    ];
+    return Card(
+      key: Key('confirm-currency'),
+      margin: EdgeInsets.zero,
+      color: sunshine.withValues(alpha: 0.3),
+      child: Padding(
+        padding: EdgeInsets.all(16.w),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Which currency is this?',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+            SizedBox(height: 4.h),
+            Text(
+              'The message used a symbol that several currencies share, so '
+              'Arthiq did not guess. It is left out of totals until you confirm.',
+              style: TextStyle(fontSize: 12.sp, color: mutedGreen),
+            ),
+            SizedBox(height: 8.h),
+            DropdownButtonFormField<String>(
+              key: Key('confirm-currency-pick'),
+              isExpanded: true,
+              initialValue: _choice,
+              decoration: InputDecoration(labelText: 'Currency'),
+              items: [
+                for (final c in options)
+                  DropdownMenuItem(
+                    value: c.code,
+                    child: Text(currencyLabel(c)),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _choice = v),
+            ),
+            SizedBox(height: 8.h),
+            FilledButton(
+              key: Key('confirm-currency-save'),
+              onPressed: _choice == null
+                  ? null
+                  : () async {
+                      final t = widget.txn;
+                      await ref
+                          .read(txnRepoProvider)
+                          .update(t.copyWith(currency: _choice, clearFx: true));
+                      await ref.read(conversionServiceProvider).apply();
+                      if (context.mounted) Navigator.pop(context);
+                    },
+              child: Text('Confirm currency'),
+            ),
+          ],
+        ),
       ),
     );
   }

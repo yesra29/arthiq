@@ -24,7 +24,7 @@ Txn txn({
   accountId: account,
   toAccountId: to,
   type: type,
-  amountPaise: amount,
+  amountMinor: amount,
   date: date ?? t0,
   refNo: ref,
   merchant: merchant,

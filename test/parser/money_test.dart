@@ -2,7 +2,7 @@ import 'package:arthiq/parser/money.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('parseAmountToPaise', () {
+  group('parseAmountToMinor', () {
     final cases = <String, int?>{
       '1,234.50': 123450,
       '250': 25000,
@@ -19,14 +19,14 @@ void main() {
     cases.forEach((input, expected) {
       test(
         '"$input" -> $expected',
-        () => expect(parseAmountToPaise(input), expected),
+        () => expect(parseAmountToMinor(input), expected),
       );
     });
 
     test('result is exact for amounts that floats cannot represent', () {
-      expect(parseAmountToPaise('0.10'), 10);
-      expect(parseAmountToPaise('0.30'), 30);
-      expect(parseAmountToPaise('1234567890.07'), 123456789007);
+      expect(parseAmountToMinor('0.10'), 10);
+      expect(parseAmountToMinor('0.30'), 30);
+      expect(parseAmountToMinor('1234567890.07'), 123456789007);
     });
   });
 }

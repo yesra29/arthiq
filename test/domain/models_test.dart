@@ -55,7 +55,7 @@ void main() {
       final t = Txn(
         accountId: 1,
         type: TxnType.debit,
-        amountPaise: 100,
+        amountMinor: 100,
         date: DateTime(2025),
         source: TxnSource.sms,
         merchant: 'PRIVATE SHOP',
@@ -72,7 +72,7 @@ void main() {
     final t = Txn(
       accountId: 1,
       type: TxnType.credit,
-      amountPaise: 100,
+      amountMinor: 100,
       date: DateTime(2025),
       source: TxnSource.sms,
     );

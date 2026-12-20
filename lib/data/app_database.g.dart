@@ -581,6 +581,18 @@ class $AccountsTable extends Accounts
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('INR'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -588,6 +600,7 @@ class $AccountsTable extends Accounts
     bank,
     last4,
     isDefaultUpi,
+    currency,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -635,6 +648,12 @@ class $AccountsTable extends Accounts
         ),
       );
     }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
     return context;
   }
 
@@ -664,6 +683,10 @@ class $AccountsTable extends Accounts
         DriftSqlType.bool,
         data['${effectivePrefix}is_default_upi'],
       )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
     );
   }
 
@@ -679,12 +702,16 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
   final String? bank;
   final String last4;
   final bool isDefaultUpi;
+
+  /// ISO 4217 code the account is held in.
+  final String currency;
   const AccountRow({
     required this.id,
     required this.nickname,
     this.bank,
     required this.last4,
     required this.isDefaultUpi,
+    required this.currency,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -696,6 +723,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     }
     map['last4'] = Variable<String>(last4);
     map['is_default_upi'] = Variable<bool>(isDefaultUpi);
+    map['currency'] = Variable<String>(currency);
     return map;
   }
 
@@ -706,6 +734,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       bank: bank == null && nullToAbsent ? const Value.absent() : Value(bank),
       last4: Value(last4),
       isDefaultUpi: Value(isDefaultUpi),
+      currency: Value(currency),
     );
   }
 
@@ -720,6 +749,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       bank: serializer.fromJson<String?>(json['bank']),
       last4: serializer.fromJson<String>(json['last4']),
       isDefaultUpi: serializer.fromJson<bool>(json['isDefaultUpi']),
+      currency: serializer.fromJson<String>(json['currency']),
     );
   }
   @override
@@ -731,6 +761,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       'bank': serializer.toJson<String?>(bank),
       'last4': serializer.toJson<String>(last4),
       'isDefaultUpi': serializer.toJson<bool>(isDefaultUpi),
+      'currency': serializer.toJson<String>(currency),
     };
   }
 
@@ -740,12 +771,14 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     Value<String?> bank = const Value.absent(),
     String? last4,
     bool? isDefaultUpi,
+    String? currency,
   }) => AccountRow(
     id: id ?? this.id,
     nickname: nickname ?? this.nickname,
     bank: bank.present ? bank.value : this.bank,
     last4: last4 ?? this.last4,
     isDefaultUpi: isDefaultUpi ?? this.isDefaultUpi,
+    currency: currency ?? this.currency,
   );
   AccountRow copyWithCompanion(AccountsCompanion data) {
     return AccountRow(
@@ -756,6 +789,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       isDefaultUpi: data.isDefaultUpi.present
           ? data.isDefaultUpi.value
           : this.isDefaultUpi,
+      currency: data.currency.present ? data.currency.value : this.currency,
     );
   }
 
@@ -766,13 +800,15 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           ..write('nickname: $nickname, ')
           ..write('bank: $bank, ')
           ..write('last4: $last4, ')
-          ..write('isDefaultUpi: $isDefaultUpi')
+          ..write('isDefaultUpi: $isDefaultUpi, ')
+          ..write('currency: $currency')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, nickname, bank, last4, isDefaultUpi);
+  int get hashCode =>
+      Object.hash(id, nickname, bank, last4, isDefaultUpi, currency);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -781,7 +817,8 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           other.nickname == this.nickname &&
           other.bank == this.bank &&
           other.last4 == this.last4 &&
-          other.isDefaultUpi == this.isDefaultUpi);
+          other.isDefaultUpi == this.isDefaultUpi &&
+          other.currency == this.currency);
 }
 
 class AccountsCompanion extends UpdateCompanion<AccountRow> {
@@ -790,12 +827,14 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
   final Value<String?> bank;
   final Value<String> last4;
   final Value<bool> isDefaultUpi;
+  final Value<String> currency;
   const AccountsCompanion({
     this.id = const Value.absent(),
     this.nickname = const Value.absent(),
     this.bank = const Value.absent(),
     this.last4 = const Value.absent(),
     this.isDefaultUpi = const Value.absent(),
+    this.currency = const Value.absent(),
   });
   AccountsCompanion.insert({
     this.id = const Value.absent(),
@@ -803,6 +842,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     this.bank = const Value.absent(),
     required String last4,
     this.isDefaultUpi = const Value.absent(),
+    this.currency = const Value.absent(),
   }) : nickname = Value(nickname),
        last4 = Value(last4);
   static Insertable<AccountRow> custom({
@@ -811,6 +851,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     Expression<String>? bank,
     Expression<String>? last4,
     Expression<bool>? isDefaultUpi,
+    Expression<String>? currency,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -818,6 +859,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
       if (bank != null) 'bank': bank,
       if (last4 != null) 'last4': last4,
       if (isDefaultUpi != null) 'is_default_upi': isDefaultUpi,
+      if (currency != null) 'currency': currency,
     });
   }
 
@@ -827,6 +869,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     Value<String?>? bank,
     Value<String>? last4,
     Value<bool>? isDefaultUpi,
+    Value<String>? currency,
   }) {
     return AccountsCompanion(
       id: id ?? this.id,
@@ -834,6 +877,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
       bank: bank ?? this.bank,
       last4: last4 ?? this.last4,
       isDefaultUpi: isDefaultUpi ?? this.isDefaultUpi,
+      currency: currency ?? this.currency,
     );
   }
 
@@ -855,6 +899,9 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     if (isDefaultUpi.present) {
       map['is_default_upi'] = Variable<bool>(isDefaultUpi.value);
     }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
     return map;
   }
 
@@ -865,7 +912,8 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
           ..write('nickname: $nickname, ')
           ..write('bank: $bank, ')
           ..write('last4: $last4, ')
-          ..write('isDefaultUpi: $isDefaultUpi')
+          ..write('isDefaultUpi: $isDefaultUpi, ')
+          ..write('currency: $currency')
           ..write(')'))
         .toString();
   }
@@ -920,17 +968,29 @@ class $TxnsTable extends Txns with TableInfo<$TxnsTable, TxnRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _amountPaiseMeta = const VerificationMeta(
-    'amountPaise',
+  static const VerificationMeta _amountMinorMeta = const VerificationMeta(
+    'amountMinor',
   );
   @override
-  late final GeneratedColumn<int> amountPaise = GeneratedColumn<int>(
+  late final GeneratedColumn<int> amountMinor = GeneratedColumn<int>(
     'amount_paise',
     aliasedName,
     false,
-    check: () => ComparableExpr(amountPaise).isBiggerThanValue(0),
+    check: () => ComparableExpr(amountMinor).isBiggerThanValue(0),
     type: DriftSqlType.int,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('INR'),
   );
   static const VerificationMeta _dateMeta = const VerificationMeta('date');
   @override
@@ -1048,13 +1108,69 @@ class $TxnsTable extends Txns with TableInfo<$TxnsTable, TxnRow> {
       'UNIQUE REFERENCES raw_events (id)',
     ),
   );
+  static const VerificationMeta _fxAmountMinorMeta = const VerificationMeta(
+    'fxAmountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> fxAmountMinor = GeneratedColumn<int>(
+    'fx_amount_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fxCurrencyMeta = const VerificationMeta(
+    'fxCurrency',
+  );
+  @override
+  late final GeneratedColumn<String> fxCurrency = GeneratedColumn<String>(
+    'fx_currency',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fxRateE8Meta = const VerificationMeta(
+    'fxRateE8',
+  );
+  @override
+  late final GeneratedColumn<int> fxRateE8 = GeneratedColumn<int>(
+    'fx_rate_e8',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fxRateDateMeta = const VerificationMeta(
+    'fxRateDate',
+  );
+  @override
+  late final GeneratedColumn<int> fxRateDate = GeneratedColumn<int>(
+    'fx_rate_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fxRateSourceMeta = const VerificationMeta(
+    'fxRateSource',
+  );
+  @override
+  late final GeneratedColumn<String> fxRateSource = GeneratedColumn<String>(
+    'fx_rate_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
     accountId,
     toAccountId,
     type,
-    amountPaise,
+    amountMinor,
+    currency,
     date,
     category,
     merchant,
@@ -1065,6 +1181,11 @@ class $TxnsTable extends Txns with TableInfo<$TxnsTable, TxnRow> {
     verified,
     excludedByStatement,
     rawEventId,
+    fxAmountMinor,
+    fxCurrency,
+    fxRateE8,
+    fxRateDate,
+    fxRateSource,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1108,14 +1229,20 @@ class $TxnsTable extends Txns with TableInfo<$TxnsTable, TxnRow> {
     }
     if (data.containsKey('amount_paise')) {
       context.handle(
-        _amountPaiseMeta,
-        amountPaise.isAcceptableOrUnknown(
+        _amountMinorMeta,
+        amountMinor.isAcceptableOrUnknown(
           data['amount_paise']!,
-          _amountPaiseMeta,
+          _amountMinorMeta,
         ),
       );
     } else if (isInserting) {
-      context.missing(_amountPaiseMeta);
+      context.missing(_amountMinorMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
     }
     if (data.containsKey('date')) {
       context.handle(
@@ -1192,6 +1319,45 @@ class $TxnsTable extends Txns with TableInfo<$TxnsTable, TxnRow> {
         ),
       );
     }
+    if (data.containsKey('fx_amount_minor')) {
+      context.handle(
+        _fxAmountMinorMeta,
+        fxAmountMinor.isAcceptableOrUnknown(
+          data['fx_amount_minor']!,
+          _fxAmountMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fx_currency')) {
+      context.handle(
+        _fxCurrencyMeta,
+        fxCurrency.isAcceptableOrUnknown(data['fx_currency']!, _fxCurrencyMeta),
+      );
+    }
+    if (data.containsKey('fx_rate_e8')) {
+      context.handle(
+        _fxRateE8Meta,
+        fxRateE8.isAcceptableOrUnknown(data['fx_rate_e8']!, _fxRateE8Meta),
+      );
+    }
+    if (data.containsKey('fx_rate_date')) {
+      context.handle(
+        _fxRateDateMeta,
+        fxRateDate.isAcceptableOrUnknown(
+          data['fx_rate_date']!,
+          _fxRateDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fx_rate_source')) {
+      context.handle(
+        _fxRateSourceMeta,
+        fxRateSource.isAcceptableOrUnknown(
+          data['fx_rate_source']!,
+          _fxRateSourceMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1217,9 +1383,13 @@ class $TxnsTable extends Txns with TableInfo<$TxnsTable, TxnRow> {
         DriftSqlType.string,
         data['${effectivePrefix}type'],
       )!,
-      amountPaise: attachedDatabase.typeMapping.read(
+      amountMinor: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}amount_paise'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
       )!,
       date: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -1261,6 +1431,26 @@ class $TxnsTable extends Txns with TableInfo<$TxnsTable, TxnRow> {
         DriftSqlType.int,
         data['${effectivePrefix}raw_event_id'],
       ),
+      fxAmountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fx_amount_minor'],
+      ),
+      fxCurrency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fx_currency'],
+      ),
+      fxRateE8: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fx_rate_e8'],
+      ),
+      fxRateDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fx_rate_date'],
+      ),
+      fxRateSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fx_rate_source'],
+      ),
     );
   }
 
@@ -1278,7 +1468,10 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
   final int accountId;
   final int? toAccountId;
   final String type;
-  final int amountPaise;
+  final int amountMinor;
+
+  /// ISO 4217 code of [amountMinor]; `XXX` while unconfirmed.
+  final String currency;
   final int date;
   final String category;
   final String? merchant;
@@ -1293,12 +1486,21 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
   /// at most one transaction, so a replay cannot duplicate it even if the
   /// `processed` flag were lost.
   final int? rawEventId;
+
+  /// Optional stored conversion into the reporting currency in force when it
+  /// was made, with the manual rate (scaled by 10^8), its date and source.
+  final int? fxAmountMinor;
+  final String? fxCurrency;
+  final int? fxRateE8;
+  final int? fxRateDate;
+  final String? fxRateSource;
   const TxnRow({
     required this.id,
     required this.accountId,
     this.toAccountId,
     required this.type,
-    required this.amountPaise,
+    required this.amountMinor,
+    required this.currency,
     required this.date,
     required this.category,
     this.merchant,
@@ -1309,6 +1511,11 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     required this.verified,
     required this.excludedByStatement,
     this.rawEventId,
+    this.fxAmountMinor,
+    this.fxCurrency,
+    this.fxRateE8,
+    this.fxRateDate,
+    this.fxRateSource,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1319,7 +1526,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       map['to_account_id'] = Variable<int>(toAccountId);
     }
     map['type'] = Variable<String>(type);
-    map['amount_paise'] = Variable<int>(amountPaise);
+    map['amount_paise'] = Variable<int>(amountMinor);
+    map['currency'] = Variable<String>(currency);
     map['date'] = Variable<int>(date);
     map['category'] = Variable<String>(category);
     if (!nullToAbsent || merchant != null) {
@@ -1338,6 +1546,21 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     if (!nullToAbsent || rawEventId != null) {
       map['raw_event_id'] = Variable<int>(rawEventId);
     }
+    if (!nullToAbsent || fxAmountMinor != null) {
+      map['fx_amount_minor'] = Variable<int>(fxAmountMinor);
+    }
+    if (!nullToAbsent || fxCurrency != null) {
+      map['fx_currency'] = Variable<String>(fxCurrency);
+    }
+    if (!nullToAbsent || fxRateE8 != null) {
+      map['fx_rate_e8'] = Variable<int>(fxRateE8);
+    }
+    if (!nullToAbsent || fxRateDate != null) {
+      map['fx_rate_date'] = Variable<int>(fxRateDate);
+    }
+    if (!nullToAbsent || fxRateSource != null) {
+      map['fx_rate_source'] = Variable<String>(fxRateSource);
+    }
     return map;
   }
 
@@ -1349,7 +1572,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
           ? const Value.absent()
           : Value(toAccountId),
       type: Value(type),
-      amountPaise: Value(amountPaise),
+      amountMinor: Value(amountMinor),
+      currency: Value(currency),
       date: Value(date),
       category: Value(category),
       merchant: merchant == null && nullToAbsent
@@ -1366,6 +1590,21 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       rawEventId: rawEventId == null && nullToAbsent
           ? const Value.absent()
           : Value(rawEventId),
+      fxAmountMinor: fxAmountMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fxAmountMinor),
+      fxCurrency: fxCurrency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fxCurrency),
+      fxRateE8: fxRateE8 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fxRateE8),
+      fxRateDate: fxRateDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fxRateDate),
+      fxRateSource: fxRateSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fxRateSource),
     );
   }
 
@@ -1379,7 +1618,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       accountId: serializer.fromJson<int>(json['accountId']),
       toAccountId: serializer.fromJson<int?>(json['toAccountId']),
       type: serializer.fromJson<String>(json['type']),
-      amountPaise: serializer.fromJson<int>(json['amountPaise']),
+      amountMinor: serializer.fromJson<int>(json['amountMinor']),
+      currency: serializer.fromJson<String>(json['currency']),
       date: serializer.fromJson<int>(json['date']),
       category: serializer.fromJson<String>(json['category']),
       merchant: serializer.fromJson<String?>(json['merchant']),
@@ -1392,6 +1632,11 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
         json['excludedByStatement'],
       ),
       rawEventId: serializer.fromJson<int?>(json['rawEventId']),
+      fxAmountMinor: serializer.fromJson<int?>(json['fxAmountMinor']),
+      fxCurrency: serializer.fromJson<String?>(json['fxCurrency']),
+      fxRateE8: serializer.fromJson<int?>(json['fxRateE8']),
+      fxRateDate: serializer.fromJson<int?>(json['fxRateDate']),
+      fxRateSource: serializer.fromJson<String?>(json['fxRateSource']),
     );
   }
   @override
@@ -1402,7 +1647,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       'accountId': serializer.toJson<int>(accountId),
       'toAccountId': serializer.toJson<int?>(toAccountId),
       'type': serializer.toJson<String>(type),
-      'amountPaise': serializer.toJson<int>(amountPaise),
+      'amountMinor': serializer.toJson<int>(amountMinor),
+      'currency': serializer.toJson<String>(currency),
       'date': serializer.toJson<int>(date),
       'category': serializer.toJson<String>(category),
       'merchant': serializer.toJson<String?>(merchant),
@@ -1413,6 +1659,11 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       'verified': serializer.toJson<bool>(verified),
       'excludedByStatement': serializer.toJson<bool>(excludedByStatement),
       'rawEventId': serializer.toJson<int?>(rawEventId),
+      'fxAmountMinor': serializer.toJson<int?>(fxAmountMinor),
+      'fxCurrency': serializer.toJson<String?>(fxCurrency),
+      'fxRateE8': serializer.toJson<int?>(fxRateE8),
+      'fxRateDate': serializer.toJson<int?>(fxRateDate),
+      'fxRateSource': serializer.toJson<String?>(fxRateSource),
     };
   }
 
@@ -1421,7 +1672,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     int? accountId,
     Value<int?> toAccountId = const Value.absent(),
     String? type,
-    int? amountPaise,
+    int? amountMinor,
+    String? currency,
     int? date,
     String? category,
     Value<String?> merchant = const Value.absent(),
@@ -1432,12 +1684,18 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     bool? verified,
     bool? excludedByStatement,
     Value<int?> rawEventId = const Value.absent(),
+    Value<int?> fxAmountMinor = const Value.absent(),
+    Value<String?> fxCurrency = const Value.absent(),
+    Value<int?> fxRateE8 = const Value.absent(),
+    Value<int?> fxRateDate = const Value.absent(),
+    Value<String?> fxRateSource = const Value.absent(),
   }) => TxnRow(
     id: id ?? this.id,
     accountId: accountId ?? this.accountId,
     toAccountId: toAccountId.present ? toAccountId.value : this.toAccountId,
     type: type ?? this.type,
-    amountPaise: amountPaise ?? this.amountPaise,
+    amountMinor: amountMinor ?? this.amountMinor,
+    currency: currency ?? this.currency,
     date: date ?? this.date,
     category: category ?? this.category,
     merchant: merchant.present ? merchant.value : this.merchant,
@@ -1448,6 +1706,13 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     verified: verified ?? this.verified,
     excludedByStatement: excludedByStatement ?? this.excludedByStatement,
     rawEventId: rawEventId.present ? rawEventId.value : this.rawEventId,
+    fxAmountMinor: fxAmountMinor.present
+        ? fxAmountMinor.value
+        : this.fxAmountMinor,
+    fxCurrency: fxCurrency.present ? fxCurrency.value : this.fxCurrency,
+    fxRateE8: fxRateE8.present ? fxRateE8.value : this.fxRateE8,
+    fxRateDate: fxRateDate.present ? fxRateDate.value : this.fxRateDate,
+    fxRateSource: fxRateSource.present ? fxRateSource.value : this.fxRateSource,
   );
   TxnRow copyWithCompanion(TxnsCompanion data) {
     return TxnRow(
@@ -1457,9 +1722,10 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
           ? data.toAccountId.value
           : this.toAccountId,
       type: data.type.present ? data.type.value : this.type,
-      amountPaise: data.amountPaise.present
-          ? data.amountPaise.value
-          : this.amountPaise,
+      amountMinor: data.amountMinor.present
+          ? data.amountMinor.value
+          : this.amountMinor,
+      currency: data.currency.present ? data.currency.value : this.currency,
       date: data.date.present ? data.date.value : this.date,
       category: data.category.present ? data.category.value : this.category,
       merchant: data.merchant.present ? data.merchant.value : this.merchant,
@@ -1476,6 +1742,19 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
       rawEventId: data.rawEventId.present
           ? data.rawEventId.value
           : this.rawEventId,
+      fxAmountMinor: data.fxAmountMinor.present
+          ? data.fxAmountMinor.value
+          : this.fxAmountMinor,
+      fxCurrency: data.fxCurrency.present
+          ? data.fxCurrency.value
+          : this.fxCurrency,
+      fxRateE8: data.fxRateE8.present ? data.fxRateE8.value : this.fxRateE8,
+      fxRateDate: data.fxRateDate.present
+          ? data.fxRateDate.value
+          : this.fxRateDate,
+      fxRateSource: data.fxRateSource.present
+          ? data.fxRateSource.value
+          : this.fxRateSource,
     );
   }
 
@@ -1486,7 +1765,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
           ..write('accountId: $accountId, ')
           ..write('toAccountId: $toAccountId, ')
           ..write('type: $type, ')
-          ..write('amountPaise: $amountPaise, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('currency: $currency, ')
           ..write('date: $date, ')
           ..write('category: $category, ')
           ..write('merchant: $merchant, ')
@@ -1496,18 +1776,24 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
           ..write('source: $source, ')
           ..write('verified: $verified, ')
           ..write('excludedByStatement: $excludedByStatement, ')
-          ..write('rawEventId: $rawEventId')
+          ..write('rawEventId: $rawEventId, ')
+          ..write('fxAmountMinor: $fxAmountMinor, ')
+          ..write('fxCurrency: $fxCurrency, ')
+          ..write('fxRateE8: $fxRateE8, ')
+          ..write('fxRateDate: $fxRateDate, ')
+          ..write('fxRateSource: $fxRateSource')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     accountId,
     toAccountId,
     type,
-    amountPaise,
+    amountMinor,
+    currency,
     date,
     category,
     merchant,
@@ -1518,7 +1804,12 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
     verified,
     excludedByStatement,
     rawEventId,
-  );
+    fxAmountMinor,
+    fxCurrency,
+    fxRateE8,
+    fxRateDate,
+    fxRateSource,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1527,7 +1818,8 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
           other.accountId == this.accountId &&
           other.toAccountId == this.toAccountId &&
           other.type == this.type &&
-          other.amountPaise == this.amountPaise &&
+          other.amountMinor == this.amountMinor &&
+          other.currency == this.currency &&
           other.date == this.date &&
           other.category == this.category &&
           other.merchant == this.merchant &&
@@ -1537,7 +1829,12 @@ class TxnRow extends DataClass implements Insertable<TxnRow> {
           other.source == this.source &&
           other.verified == this.verified &&
           other.excludedByStatement == this.excludedByStatement &&
-          other.rawEventId == this.rawEventId);
+          other.rawEventId == this.rawEventId &&
+          other.fxAmountMinor == this.fxAmountMinor &&
+          other.fxCurrency == this.fxCurrency &&
+          other.fxRateE8 == this.fxRateE8 &&
+          other.fxRateDate == this.fxRateDate &&
+          other.fxRateSource == this.fxRateSource);
 }
 
 class TxnsCompanion extends UpdateCompanion<TxnRow> {
@@ -1545,7 +1842,8 @@ class TxnsCompanion extends UpdateCompanion<TxnRow> {
   final Value<int> accountId;
   final Value<int?> toAccountId;
   final Value<String> type;
-  final Value<int> amountPaise;
+  final Value<int> amountMinor;
+  final Value<String> currency;
   final Value<int> date;
   final Value<String> category;
   final Value<String?> merchant;
@@ -1556,12 +1854,18 @@ class TxnsCompanion extends UpdateCompanion<TxnRow> {
   final Value<bool> verified;
   final Value<bool> excludedByStatement;
   final Value<int?> rawEventId;
+  final Value<int?> fxAmountMinor;
+  final Value<String?> fxCurrency;
+  final Value<int?> fxRateE8;
+  final Value<int?> fxRateDate;
+  final Value<String?> fxRateSource;
   const TxnsCompanion({
     this.id = const Value.absent(),
     this.accountId = const Value.absent(),
     this.toAccountId = const Value.absent(),
     this.type = const Value.absent(),
-    this.amountPaise = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.currency = const Value.absent(),
     this.date = const Value.absent(),
     this.category = const Value.absent(),
     this.merchant = const Value.absent(),
@@ -1572,13 +1876,19 @@ class TxnsCompanion extends UpdateCompanion<TxnRow> {
     this.verified = const Value.absent(),
     this.excludedByStatement = const Value.absent(),
     this.rawEventId = const Value.absent(),
+    this.fxAmountMinor = const Value.absent(),
+    this.fxCurrency = const Value.absent(),
+    this.fxRateE8 = const Value.absent(),
+    this.fxRateDate = const Value.absent(),
+    this.fxRateSource = const Value.absent(),
   });
   TxnsCompanion.insert({
     this.id = const Value.absent(),
     required int accountId,
     this.toAccountId = const Value.absent(),
     required String type,
-    required int amountPaise,
+    required int amountMinor,
+    this.currency = const Value.absent(),
     required int date,
     required String category,
     this.merchant = const Value.absent(),
@@ -1589,9 +1899,14 @@ class TxnsCompanion extends UpdateCompanion<TxnRow> {
     this.verified = const Value.absent(),
     this.excludedByStatement = const Value.absent(),
     this.rawEventId = const Value.absent(),
+    this.fxAmountMinor = const Value.absent(),
+    this.fxCurrency = const Value.absent(),
+    this.fxRateE8 = const Value.absent(),
+    this.fxRateDate = const Value.absent(),
+    this.fxRateSource = const Value.absent(),
   }) : accountId = Value(accountId),
        type = Value(type),
-       amountPaise = Value(amountPaise),
+       amountMinor = Value(amountMinor),
        date = Value(date),
        category = Value(category),
        source = Value(source);
@@ -1600,7 +1915,8 @@ class TxnsCompanion extends UpdateCompanion<TxnRow> {
     Expression<int>? accountId,
     Expression<int>? toAccountId,
     Expression<String>? type,
-    Expression<int>? amountPaise,
+    Expression<int>? amountMinor,
+    Expression<String>? currency,
     Expression<int>? date,
     Expression<String>? category,
     Expression<String>? merchant,
@@ -1611,13 +1927,19 @@ class TxnsCompanion extends UpdateCompanion<TxnRow> {
     Expression<bool>? verified,
     Expression<bool>? excludedByStatement,
     Expression<int>? rawEventId,
+    Expression<int>? fxAmountMinor,
+    Expression<String>? fxCurrency,
+    Expression<int>? fxRateE8,
+    Expression<int>? fxRateDate,
+    Expression<String>? fxRateSource,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (accountId != null) 'account_id': accountId,
       if (toAccountId != null) 'to_account_id': toAccountId,
       if (type != null) 'type': type,
-      if (amountPaise != null) 'amount_paise': amountPaise,
+      if (amountMinor != null) 'amount_paise': amountMinor,
+      if (currency != null) 'currency': currency,
       if (date != null) 'date': date,
       if (category != null) 'category': category,
       if (merchant != null) 'merchant': merchant,
@@ -1629,6 +1951,11 @@ class TxnsCompanion extends UpdateCompanion<TxnRow> {
       if (excludedByStatement != null)
         'excluded_by_statement': excludedByStatement,
       if (rawEventId != null) 'raw_event_id': rawEventId,
+      if (fxAmountMinor != null) 'fx_amount_minor': fxAmountMinor,
+      if (fxCurrency != null) 'fx_currency': fxCurrency,
+      if (fxRateE8 != null) 'fx_rate_e8': fxRateE8,
+      if (fxRateDate != null) 'fx_rate_date': fxRateDate,
+      if (fxRateSource != null) 'fx_rate_source': fxRateSource,
     });
   }
 
@@ -1637,7 +1964,8 @@ class TxnsCompanion extends UpdateCompanion<TxnRow> {
     Value<int>? accountId,
     Value<int?>? toAccountId,
     Value<String>? type,
-    Value<int>? amountPaise,
+    Value<int>? amountMinor,
+    Value<String>? currency,
     Value<int>? date,
     Value<String>? category,
     Value<String?>? merchant,
@@ -1648,13 +1976,19 @@ class TxnsCompanion extends UpdateCompanion<TxnRow> {
     Value<bool>? verified,
     Value<bool>? excludedByStatement,
     Value<int?>? rawEventId,
+    Value<int?>? fxAmountMinor,
+    Value<String?>? fxCurrency,
+    Value<int?>? fxRateE8,
+    Value<int?>? fxRateDate,
+    Value<String?>? fxRateSource,
   }) {
     return TxnsCompanion(
       id: id ?? this.id,
       accountId: accountId ?? this.accountId,
       toAccountId: toAccountId ?? this.toAccountId,
       type: type ?? this.type,
-      amountPaise: amountPaise ?? this.amountPaise,
+      amountMinor: amountMinor ?? this.amountMinor,
+      currency: currency ?? this.currency,
       date: date ?? this.date,
       category: category ?? this.category,
       merchant: merchant ?? this.merchant,
@@ -1665,6 +1999,11 @@ class TxnsCompanion extends UpdateCompanion<TxnRow> {
       verified: verified ?? this.verified,
       excludedByStatement: excludedByStatement ?? this.excludedByStatement,
       rawEventId: rawEventId ?? this.rawEventId,
+      fxAmountMinor: fxAmountMinor ?? this.fxAmountMinor,
+      fxCurrency: fxCurrency ?? this.fxCurrency,
+      fxRateE8: fxRateE8 ?? this.fxRateE8,
+      fxRateDate: fxRateDate ?? this.fxRateDate,
+      fxRateSource: fxRateSource ?? this.fxRateSource,
     );
   }
 
@@ -1683,8 +2022,11 @@ class TxnsCompanion extends UpdateCompanion<TxnRow> {
     if (type.present) {
       map['type'] = Variable<String>(type.value);
     }
-    if (amountPaise.present) {
-      map['amount_paise'] = Variable<int>(amountPaise.value);
+    if (amountMinor.present) {
+      map['amount_paise'] = Variable<int>(amountMinor.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
     }
     if (date.present) {
       map['date'] = Variable<int>(date.value);
@@ -1716,6 +2058,21 @@ class TxnsCompanion extends UpdateCompanion<TxnRow> {
     if (rawEventId.present) {
       map['raw_event_id'] = Variable<int>(rawEventId.value);
     }
+    if (fxAmountMinor.present) {
+      map['fx_amount_minor'] = Variable<int>(fxAmountMinor.value);
+    }
+    if (fxCurrency.present) {
+      map['fx_currency'] = Variable<String>(fxCurrency.value);
+    }
+    if (fxRateE8.present) {
+      map['fx_rate_e8'] = Variable<int>(fxRateE8.value);
+    }
+    if (fxRateDate.present) {
+      map['fx_rate_date'] = Variable<int>(fxRateDate.value);
+    }
+    if (fxRateSource.present) {
+      map['fx_rate_source'] = Variable<String>(fxRateSource.value);
+    }
     return map;
   }
 
@@ -1726,7 +2083,8 @@ class TxnsCompanion extends UpdateCompanion<TxnRow> {
           ..write('accountId: $accountId, ')
           ..write('toAccountId: $toAccountId, ')
           ..write('type: $type, ')
-          ..write('amountPaise: $amountPaise, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('currency: $currency, ')
           ..write('date: $date, ')
           ..write('category: $category, ')
           ..write('merchant: $merchant, ')
@@ -1736,7 +2094,12 @@ class TxnsCompanion extends UpdateCompanion<TxnRow> {
           ..write('source: $source, ')
           ..write('verified: $verified, ')
           ..write('excludedByStatement: $excludedByStatement, ')
-          ..write('rawEventId: $rawEventId')
+          ..write('rawEventId: $rawEventId, ')
+          ..write('fxAmountMinor: $fxAmountMinor, ')
+          ..write('fxCurrency: $fxCurrency, ')
+          ..write('fxRateE8: $fxRateE8, ')
+          ..write('fxRateDate: $fxRateDate, ')
+          ..write('fxRateSource: $fxRateSource')
           ..write(')'))
         .toString();
   }
@@ -2515,6 +2878,574 @@ class AppSettingsCompanion extends UpdateCompanion<SettingRow> {
   }
 }
 
+class $ExchangeRatesTable extends ExchangeRates
+    with TableInfo<$ExchangeRatesTable, ExchangeRateRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExchangeRatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _baseMeta = const VerificationMeta('base');
+  @override
+  late final GeneratedColumn<String> base = GeneratedColumn<String>(
+    'base',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quoteMeta = const VerificationMeta('quote');
+  @override
+  late final GeneratedColumn<String> quote = GeneratedColumn<String>(
+    'quote',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<int> day = GeneratedColumn<int>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rateE8Meta = const VerificationMeta('rateE8');
+  @override
+  late final GeneratedColumn<int> rateE8 = GeneratedColumn<int>(
+    'rate_e8',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('manual'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [base, quote, day, rateE8, source];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'exchange_rates';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ExchangeRateRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('base')) {
+      context.handle(
+        _baseMeta,
+        base.isAcceptableOrUnknown(data['base']!, _baseMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_baseMeta);
+    }
+    if (data.containsKey('quote')) {
+      context.handle(
+        _quoteMeta,
+        quote.isAcceptableOrUnknown(data['quote']!, _quoteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quoteMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('rate_e8')) {
+      context.handle(
+        _rateE8Meta,
+        rateE8.isAcceptableOrUnknown(data['rate_e8']!, _rateE8Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_rateE8Meta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {base, quote, day};
+  @override
+  ExchangeRateRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExchangeRateRow(
+      base: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}base'],
+      )!,
+      quote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quote'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day'],
+      )!,
+      rateE8: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rate_e8'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+    );
+  }
+
+  @override
+  $ExchangeRatesTable createAlias(String alias) {
+    return $ExchangeRatesTable(attachedDatabase, alias);
+  }
+}
+
+class ExchangeRateRow extends DataClass implements Insertable<ExchangeRateRow> {
+  final String base;
+  final String quote;
+  final int day;
+  final int rateE8;
+  final String source;
+  const ExchangeRateRow({
+    required this.base,
+    required this.quote,
+    required this.day,
+    required this.rateE8,
+    required this.source,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['base'] = Variable<String>(base);
+    map['quote'] = Variable<String>(quote);
+    map['day'] = Variable<int>(day);
+    map['rate_e8'] = Variable<int>(rateE8);
+    map['source'] = Variable<String>(source);
+    return map;
+  }
+
+  ExchangeRatesCompanion toCompanion(bool nullToAbsent) {
+    return ExchangeRatesCompanion(
+      base: Value(base),
+      quote: Value(quote),
+      day: Value(day),
+      rateE8: Value(rateE8),
+      source: Value(source),
+    );
+  }
+
+  factory ExchangeRateRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExchangeRateRow(
+      base: serializer.fromJson<String>(json['base']),
+      quote: serializer.fromJson<String>(json['quote']),
+      day: serializer.fromJson<int>(json['day']),
+      rateE8: serializer.fromJson<int>(json['rateE8']),
+      source: serializer.fromJson<String>(json['source']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'base': serializer.toJson<String>(base),
+      'quote': serializer.toJson<String>(quote),
+      'day': serializer.toJson<int>(day),
+      'rateE8': serializer.toJson<int>(rateE8),
+      'source': serializer.toJson<String>(source),
+    };
+  }
+
+  ExchangeRateRow copyWith({
+    String? base,
+    String? quote,
+    int? day,
+    int? rateE8,
+    String? source,
+  }) => ExchangeRateRow(
+    base: base ?? this.base,
+    quote: quote ?? this.quote,
+    day: day ?? this.day,
+    rateE8: rateE8 ?? this.rateE8,
+    source: source ?? this.source,
+  );
+  ExchangeRateRow copyWithCompanion(ExchangeRatesCompanion data) {
+    return ExchangeRateRow(
+      base: data.base.present ? data.base.value : this.base,
+      quote: data.quote.present ? data.quote.value : this.quote,
+      day: data.day.present ? data.day.value : this.day,
+      rateE8: data.rateE8.present ? data.rateE8.value : this.rateE8,
+      source: data.source.present ? data.source.value : this.source,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExchangeRateRow(')
+          ..write('base: $base, ')
+          ..write('quote: $quote, ')
+          ..write('day: $day, ')
+          ..write('rateE8: $rateE8, ')
+          ..write('source: $source')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(base, quote, day, rateE8, source);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExchangeRateRow &&
+          other.base == this.base &&
+          other.quote == this.quote &&
+          other.day == this.day &&
+          other.rateE8 == this.rateE8 &&
+          other.source == this.source);
+}
+
+class ExchangeRatesCompanion extends UpdateCompanion<ExchangeRateRow> {
+  final Value<String> base;
+  final Value<String> quote;
+  final Value<int> day;
+  final Value<int> rateE8;
+  final Value<String> source;
+  final Value<int> rowid;
+  const ExchangeRatesCompanion({
+    this.base = const Value.absent(),
+    this.quote = const Value.absent(),
+    this.day = const Value.absent(),
+    this.rateE8 = const Value.absent(),
+    this.source = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ExchangeRatesCompanion.insert({
+    required String base,
+    required String quote,
+    required int day,
+    required int rateE8,
+    this.source = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : base = Value(base),
+       quote = Value(quote),
+       day = Value(day),
+       rateE8 = Value(rateE8);
+  static Insertable<ExchangeRateRow> custom({
+    Expression<String>? base,
+    Expression<String>? quote,
+    Expression<int>? day,
+    Expression<int>? rateE8,
+    Expression<String>? source,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (base != null) 'base': base,
+      if (quote != null) 'quote': quote,
+      if (day != null) 'day': day,
+      if (rateE8 != null) 'rate_e8': rateE8,
+      if (source != null) 'source': source,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ExchangeRatesCompanion copyWith({
+    Value<String>? base,
+    Value<String>? quote,
+    Value<int>? day,
+    Value<int>? rateE8,
+    Value<String>? source,
+    Value<int>? rowid,
+  }) {
+    return ExchangeRatesCompanion(
+      base: base ?? this.base,
+      quote: quote ?? this.quote,
+      day: day ?? this.day,
+      rateE8: rateE8 ?? this.rateE8,
+      source: source ?? this.source,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (base.present) {
+      map['base'] = Variable<String>(base.value);
+    }
+    if (quote.present) {
+      map['quote'] = Variable<String>(quote.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<int>(day.value);
+    }
+    if (rateE8.present) {
+      map['rate_e8'] = Variable<int>(rateE8.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExchangeRatesCompanion(')
+          ..write('base: $base, ')
+          ..write('quote: $quote, ')
+          ..write('day: $day, ')
+          ..write('rateE8: $rateE8, ')
+          ..write('source: $source, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ImportedRowsTable extends ImportedRows
+    with TableInfo<$ImportedRowsTable, ImportedRowRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ImportedRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _txnIdMeta = const VerificationMeta('txnId');
+  @override
+  late final GeneratedColumn<int> txnId = GeneratedColumn<int>(
+    'txn_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, txnId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'imported_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ImportedRowRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('txn_id')) {
+      context.handle(
+        _txnIdMeta,
+        txnId.isAcceptableOrUnknown(data['txn_id']!, _txnIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  ImportedRowRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ImportedRowRow(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      txnId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}txn_id'],
+      ),
+    );
+  }
+
+  @override
+  $ImportedRowsTable createAlias(String alias) {
+    return $ImportedRowsTable(attachedDatabase, alias);
+  }
+}
+
+class ImportedRowRow extends DataClass implements Insertable<ImportedRowRow> {
+  final String key;
+
+  /// The transaction the row created or merged into; null once it is gone.
+  final int? txnId;
+  const ImportedRowRow({required this.key, this.txnId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    if (!nullToAbsent || txnId != null) {
+      map['txn_id'] = Variable<int>(txnId);
+    }
+    return map;
+  }
+
+  ImportedRowsCompanion toCompanion(bool nullToAbsent) {
+    return ImportedRowsCompanion(
+      key: Value(key),
+      txnId: txnId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(txnId),
+    );
+  }
+
+  factory ImportedRowRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ImportedRowRow(
+      key: serializer.fromJson<String>(json['key']),
+      txnId: serializer.fromJson<int?>(json['txnId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'txnId': serializer.toJson<int?>(txnId),
+    };
+  }
+
+  ImportedRowRow copyWith({
+    String? key,
+    Value<int?> txnId = const Value.absent(),
+  }) => ImportedRowRow(
+    key: key ?? this.key,
+    txnId: txnId.present ? txnId.value : this.txnId,
+  );
+  ImportedRowRow copyWithCompanion(ImportedRowsCompanion data) {
+    return ImportedRowRow(
+      key: data.key.present ? data.key.value : this.key,
+      txnId: data.txnId.present ? data.txnId.value : this.txnId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportedRowRow(')
+          ..write('key: $key, ')
+          ..write('txnId: $txnId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, txnId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImportedRowRow &&
+          other.key == this.key &&
+          other.txnId == this.txnId);
+}
+
+class ImportedRowsCompanion extends UpdateCompanion<ImportedRowRow> {
+  final Value<String> key;
+  final Value<int?> txnId;
+  final Value<int> rowid;
+  const ImportedRowsCompanion({
+    this.key = const Value.absent(),
+    this.txnId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ImportedRowsCompanion.insert({
+    required String key,
+    this.txnId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : key = Value(key);
+  static Insertable<ImportedRowRow> custom({
+    Expression<String>? key,
+    Expression<int>? txnId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (txnId != null) 'txn_id': txnId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ImportedRowsCompanion copyWith({
+    Value<String>? key,
+    Value<int?>? txnId,
+    Value<int>? rowid,
+  }) {
+    return ImportedRowsCompanion(
+      key: key ?? this.key,
+      txnId: txnId ?? this.txnId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (txnId.present) {
+      map['txn_id'] = Variable<int>(txnId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportedRowsCompanion(')
+          ..write('key: $key, ')
+          ..write('txnId: $txnId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2523,6 +3454,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TxnsTable txns = $TxnsTable(this);
   late final $MonthStatusesTable monthStatuses = $MonthStatusesTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
+  late final $ExchangeRatesTable exchangeRates = $ExchangeRatesTable(this);
+  late final $ImportedRowsTable importedRows = $ImportedRowsTable(this);
   late final Index txnsDate = Index(
     'txns_date',
     'CREATE INDEX txns_date ON txns (date)',
@@ -2537,6 +3470,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     txns,
     monthStatuses,
     appSettings,
+    exchangeRates,
+    importedRows,
     txnsDate,
   ];
 }
@@ -2899,6 +3834,7 @@ typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
   Value<String?> bank,
   required String last4,
   Value<bool> isDefaultUpi,
+  Value<String> currency,
 });
 typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
   Value<int> id,
@@ -2906,6 +3842,7 @@ typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
   Value<String?> bank,
   Value<String> last4,
   Value<bool> isDefaultUpi,
+  Value<String> currency,
 });
 
 class $$AccountsTableFilterComposer
@@ -2939,6 +3876,11 @@ class $$AccountsTableFilterComposer
 
   ColumnFilters<bool> get isDefaultUpi => $composableBuilder(
     column: $table.isDefaultUpi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2976,6 +3918,11 @@ class $$AccountsTableOrderingComposer
     column: $table.isDefaultUpi,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AccountsTableAnnotationComposer
@@ -3003,6 +3950,9 @@ class $$AccountsTableAnnotationComposer
     column: $table.isDefaultUpi,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
 }
 
 class $$AccountsTableTableManager
@@ -3041,12 +3991,14 @@ class $$AccountsTableTableManager
                 Value<String?> bank = const Value.absent(),
                 Value<String> last4 = const Value.absent(),
                 Value<bool> isDefaultUpi = const Value.absent(),
+                Value<String> currency = const Value.absent(),
               }) => AccountsCompanion(
                 id: id,
                 nickname: nickname,
                 bank: bank,
                 last4: last4,
                 isDefaultUpi: isDefaultUpi,
+                currency: currency,
               ),
           createCompanionCallback:
               ({
@@ -3055,12 +4007,14 @@ class $$AccountsTableTableManager
                 Value<String?> bank = const Value.absent(),
                 required String last4,
                 Value<bool> isDefaultUpi = const Value.absent(),
+                Value<String> currency = const Value.absent(),
               }) => AccountsCompanion.insert(
                 id: id,
                 nickname: nickname,
                 bank: bank,
                 last4: last4,
                 isDefaultUpi: isDefaultUpi,
+                currency: currency,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -3098,7 +4052,8 @@ typedef $$TxnsTableCreateCompanionBuilder = TxnsCompanion Function({
   required int accountId,
   Value<int?> toAccountId,
   required String type,
-  required int amountPaise,
+  required int amountMinor,
+  Value<String> currency,
   required int date,
   required String category,
   Value<String?> merchant,
@@ -3109,13 +4064,19 @@ typedef $$TxnsTableCreateCompanionBuilder = TxnsCompanion Function({
   Value<bool> verified,
   Value<bool> excludedByStatement,
   Value<int?> rawEventId,
+  Value<int?> fxAmountMinor,
+  Value<String?> fxCurrency,
+  Value<int?> fxRateE8,
+  Value<int?> fxRateDate,
+  Value<String?> fxRateSource,
 });
 typedef $$TxnsTableUpdateCompanionBuilder = TxnsCompanion Function({
   Value<int> id,
   Value<int> accountId,
   Value<int?> toAccountId,
   Value<String> type,
-  Value<int> amountPaise,
+  Value<int> amountMinor,
+  Value<String> currency,
   Value<int> date,
   Value<String> category,
   Value<String?> merchant,
@@ -3126,6 +4087,11 @@ typedef $$TxnsTableUpdateCompanionBuilder = TxnsCompanion Function({
   Value<bool> verified,
   Value<bool> excludedByStatement,
   Value<int?> rawEventId,
+  Value<int?> fxAmountMinor,
+  Value<String?> fxCurrency,
+  Value<int?> fxRateE8,
+  Value<int?> fxRateDate,
+  Value<String?> fxRateSource,
 });
 
 final class $$TxnsTableReferences
@@ -3178,8 +4144,13 @@ class $$TxnsTableFilterComposer extends Composer<_$AppDatabase, $TxnsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get amountPaise => $composableBuilder(
-    column: $table.amountPaise,
+  ColumnFilters<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3225,6 +4196,31 @@ class $$TxnsTableFilterComposer extends Composer<_$AppDatabase, $TxnsTable> {
 
   ColumnFilters<bool> get excludedByStatement => $composableBuilder(
     column: $table.excludedByStatement,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fxAmountMinor => $composableBuilder(
+    column: $table.fxAmountMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fxCurrency => $composableBuilder(
+    column: $table.fxCurrency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fxRateE8 => $composableBuilder(
+    column: $table.fxRateE8,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fxRateDate => $composableBuilder(
+    column: $table.fxRateDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fxRateSource => $composableBuilder(
+    column: $table.fxRateSource,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3280,8 +4276,13 @@ class $$TxnsTableOrderingComposer extends Composer<_$AppDatabase, $TxnsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get amountPaise => $composableBuilder(
-    column: $table.amountPaise,
+  ColumnOrderings<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3327,6 +4328,31 @@ class $$TxnsTableOrderingComposer extends Composer<_$AppDatabase, $TxnsTable> {
 
   ColumnOrderings<bool> get excludedByStatement => $composableBuilder(
     column: $table.excludedByStatement,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fxAmountMinor => $composableBuilder(
+    column: $table.fxAmountMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fxCurrency => $composableBuilder(
+    column: $table.fxCurrency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fxRateE8 => $composableBuilder(
+    column: $table.fxRateE8,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fxRateDate => $composableBuilder(
+    column: $table.fxRateDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fxRateSource => $composableBuilder(
+    column: $table.fxRateSource,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3377,10 +4403,13 @@ class $$TxnsTableAnnotationComposer
   GeneratedColumn<String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
 
-  GeneratedColumn<int> get amountPaise => $composableBuilder(
-    column: $table.amountPaise,
+  GeneratedColumn<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
 
   GeneratedColumn<int> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
@@ -3410,6 +4439,29 @@ class $$TxnsTableAnnotationComposer
 
   GeneratedColumn<bool> get excludedByStatement => $composableBuilder(
     column: $table.excludedByStatement,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get fxAmountMinor => $composableBuilder(
+    column: $table.fxAmountMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fxCurrency => $composableBuilder(
+    column: $table.fxCurrency,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get fxRateE8 =>
+      $composableBuilder(column: $table.fxRateE8, builder: (column) => column);
+
+  GeneratedColumn<int> get fxRateDate => $composableBuilder(
+    column: $table.fxRateDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fxRateSource => $composableBuilder(
+    column: $table.fxRateSource,
     builder: (column) => column,
   );
 
@@ -3469,7 +4521,8 @@ class $$TxnsTableTableManager
                 Value<int> accountId = const Value.absent(),
                 Value<int?> toAccountId = const Value.absent(),
                 Value<String> type = const Value.absent(),
-                Value<int> amountPaise = const Value.absent(),
+                Value<int> amountMinor = const Value.absent(),
+                Value<String> currency = const Value.absent(),
                 Value<int> date = const Value.absent(),
                 Value<String> category = const Value.absent(),
                 Value<String?> merchant = const Value.absent(),
@@ -3480,12 +4533,18 @@ class $$TxnsTableTableManager
                 Value<bool> verified = const Value.absent(),
                 Value<bool> excludedByStatement = const Value.absent(),
                 Value<int?> rawEventId = const Value.absent(),
+                Value<int?> fxAmountMinor = const Value.absent(),
+                Value<String?> fxCurrency = const Value.absent(),
+                Value<int?> fxRateE8 = const Value.absent(),
+                Value<int?> fxRateDate = const Value.absent(),
+                Value<String?> fxRateSource = const Value.absent(),
               }) => TxnsCompanion(
                 id: id,
                 accountId: accountId,
                 toAccountId: toAccountId,
                 type: type,
-                amountPaise: amountPaise,
+                amountMinor: amountMinor,
+                currency: currency,
                 date: date,
                 category: category,
                 merchant: merchant,
@@ -3496,6 +4555,11 @@ class $$TxnsTableTableManager
                 verified: verified,
                 excludedByStatement: excludedByStatement,
                 rawEventId: rawEventId,
+                fxAmountMinor: fxAmountMinor,
+                fxCurrency: fxCurrency,
+                fxRateE8: fxRateE8,
+                fxRateDate: fxRateDate,
+                fxRateSource: fxRateSource,
               ),
           createCompanionCallback:
               ({
@@ -3503,7 +4567,8 @@ class $$TxnsTableTableManager
                 required int accountId,
                 Value<int?> toAccountId = const Value.absent(),
                 required String type,
-                required int amountPaise,
+                required int amountMinor,
+                Value<String> currency = const Value.absent(),
                 required int date,
                 required String category,
                 Value<String?> merchant = const Value.absent(),
@@ -3514,12 +4579,18 @@ class $$TxnsTableTableManager
                 Value<bool> verified = const Value.absent(),
                 Value<bool> excludedByStatement = const Value.absent(),
                 Value<int?> rawEventId = const Value.absent(),
+                Value<int?> fxAmountMinor = const Value.absent(),
+                Value<String?> fxCurrency = const Value.absent(),
+                Value<int?> fxRateE8 = const Value.absent(),
+                Value<int?> fxRateDate = const Value.absent(),
+                Value<String?> fxRateSource = const Value.absent(),
               }) => TxnsCompanion.insert(
                 id: id,
                 accountId: accountId,
                 toAccountId: toAccountId,
                 type: type,
-                amountPaise: amountPaise,
+                amountMinor: amountMinor,
+                currency: currency,
                 date: date,
                 category: category,
                 merchant: merchant,
@@ -3530,6 +4601,11 @@ class $$TxnsTableTableManager
                 verified: verified,
                 excludedByStatement: excludedByStatement,
                 rawEventId: rawEventId,
+                fxAmountMinor: fxAmountMinor,
+                fxCurrency: fxCurrency,
+                fxRateE8: fxRateE8,
+                fxRateDate: fxRateDate,
+                fxRateSource: fxRateSource,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -4033,6 +5109,362 @@ typedef $$AppSettingsTableProcessedTableManager =
       SettingRow,
       PrefetchHooks Function()
     >;
+typedef $$ExchangeRatesTableCreateCompanionBuilder =
+    ExchangeRatesCompanion Function({
+      required String base,
+      required String quote,
+      required int day,
+      required int rateE8,
+      Value<String> source,
+      Value<int> rowid,
+    });
+typedef $$ExchangeRatesTableUpdateCompanionBuilder =
+    ExchangeRatesCompanion Function({
+      Value<String> base,
+      Value<String> quote,
+      Value<int> day,
+      Value<int> rateE8,
+      Value<String> source,
+      Value<int> rowid,
+    });
+
+class $$ExchangeRatesTableFilterComposer
+    extends Composer<_$AppDatabase, $ExchangeRatesTable> {
+  $$ExchangeRatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get base => $composableBuilder(
+    column: $table.base,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get quote => $composableBuilder(
+    column: $table.quote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rateE8 => $composableBuilder(
+    column: $table.rateE8,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ExchangeRatesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ExchangeRatesTable> {
+  $$ExchangeRatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get base => $composableBuilder(
+    column: $table.base,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get quote => $composableBuilder(
+    column: $table.quote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rateE8 => $composableBuilder(
+    column: $table.rateE8,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ExchangeRatesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ExchangeRatesTable> {
+  $$ExchangeRatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get base =>
+      $composableBuilder(column: $table.base, builder: (column) => column);
+
+  GeneratedColumn<String> get quote =>
+      $composableBuilder(column: $table.quote, builder: (column) => column);
+
+  GeneratedColumn<int> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get rateE8 =>
+      $composableBuilder(column: $table.rateE8, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+}
+
+class $$ExchangeRatesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ExchangeRatesTable,
+          ExchangeRateRow,
+          $$ExchangeRatesTableFilterComposer,
+          $$ExchangeRatesTableOrderingComposer,
+          $$ExchangeRatesTableAnnotationComposer,
+          $$ExchangeRatesTableCreateCompanionBuilder,
+          $$ExchangeRatesTableUpdateCompanionBuilder,
+          (
+            ExchangeRateRow,
+            BaseReferences<_$AppDatabase, $ExchangeRatesTable, ExchangeRateRow>,
+          ),
+          ExchangeRateRow,
+          PrefetchHooks Function()
+        > {
+  $$ExchangeRatesTableTableManager(_$AppDatabase db, $ExchangeRatesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ExchangeRatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ExchangeRatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ExchangeRatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> base = const Value.absent(),
+                Value<String> quote = const Value.absent(),
+                Value<int> day = const Value.absent(),
+                Value<int> rateE8 = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExchangeRatesCompanion(
+                base: base,
+                quote: quote,
+                day: day,
+                rateE8: rateE8,
+                source: source,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String base,
+                required String quote,
+                required int day,
+                required int rateE8,
+                Value<String> source = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExchangeRatesCompanion.insert(
+                base: base,
+                quote: quote,
+                day: day,
+                rateE8: rateE8,
+                source: source,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ExchangeRatesTable, ExchangeRateRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ExchangeRatesTable,
+                    ExchangeRateRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ExchangeRatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ExchangeRatesTable,
+      ExchangeRateRow,
+      $$ExchangeRatesTableFilterComposer,
+      $$ExchangeRatesTableOrderingComposer,
+      $$ExchangeRatesTableAnnotationComposer,
+      $$ExchangeRatesTableCreateCompanionBuilder,
+      $$ExchangeRatesTableUpdateCompanionBuilder,
+      (
+        ExchangeRateRow,
+        BaseReferences<_$AppDatabase, $ExchangeRatesTable, ExchangeRateRow>,
+      ),
+      ExchangeRateRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ImportedRowsTableCreateCompanionBuilder =
+    ImportedRowsCompanion Function({
+      required String key,
+      Value<int?> txnId,
+      Value<int> rowid,
+    });
+typedef $$ImportedRowsTableUpdateCompanionBuilder =
+    ImportedRowsCompanion Function({
+      Value<String> key,
+      Value<int?> txnId,
+      Value<int> rowid,
+    });
+
+class $$ImportedRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $ImportedRowsTable> {
+  $$ImportedRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get txnId => $composableBuilder(
+    column: $table.txnId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ImportedRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ImportedRowsTable> {
+  $$ImportedRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get txnId => $composableBuilder(
+    column: $table.txnId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ImportedRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ImportedRowsTable> {
+  $$ImportedRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<int> get txnId =>
+      $composableBuilder(column: $table.txnId, builder: (column) => column);
+}
+
+class $$ImportedRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ImportedRowsTable,
+          ImportedRowRow,
+          $$ImportedRowsTableFilterComposer,
+          $$ImportedRowsTableOrderingComposer,
+          $$ImportedRowsTableAnnotationComposer,
+          $$ImportedRowsTableCreateCompanionBuilder,
+          $$ImportedRowsTableUpdateCompanionBuilder,
+          (
+            ImportedRowRow,
+            BaseReferences<_$AppDatabase, $ImportedRowsTable, ImportedRowRow>,
+          ),
+          ImportedRowRow,
+          PrefetchHooks Function()
+        > {
+  $$ImportedRowsTableTableManager(_$AppDatabase db, $ImportedRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ImportedRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ImportedRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ImportedRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<int?> txnId = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => ImportedRowsCompanion(key: key, txnId: txnId, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                Value<int?> txnId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ImportedRowsCompanion.insert(
+                key: key,
+                txnId: txnId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ImportedRowsTable, ImportedRowRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ImportedRowsTable,
+                    ImportedRowRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ImportedRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ImportedRowsTable,
+      ImportedRowRow,
+      $$ImportedRowsTableFilterComposer,
+      $$ImportedRowsTableOrderingComposer,
+      $$ImportedRowsTableAnnotationComposer,
+      $$ImportedRowsTableCreateCompanionBuilder,
+      $$ImportedRowsTableUpdateCompanionBuilder,
+      (
+        ImportedRowRow,
+        BaseReferences<_$AppDatabase, $ImportedRowsTable, ImportedRowRow>,
+      ),
+      ImportedRowRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4046,4 +5478,8 @@ class $AppDatabaseManager {
       $$MonthStatusesTableTableManager(_db, _db.monthStatuses);
   $$AppSettingsTableTableManager get appSettings =>
       $$AppSettingsTableTableManager(_db, _db.appSettings);
+  $$ExchangeRatesTableTableManager get exchangeRates =>
+      $$ExchangeRatesTableTableManager(_db, _db.exchangeRates);
+  $$ImportedRowsTableTableManager get importedRows =>
+      $$ImportedRowsTableTableManager(_db, _db.importedRows);
 }

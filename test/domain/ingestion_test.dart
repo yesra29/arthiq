@@ -20,7 +20,7 @@ void main() {
         final t = all.single;
         expect(t.accountId, 1);
         expect(t.type, TxnType.debit);
-        expect(t.amountPaise, 25000);
+        expect(t.amountMinor, 25000);
         expect(t.date, t0);
         expect(t.category, Category.food);
         expect(t.merchant, 'SWIGGY FOOD');
@@ -234,7 +234,7 @@ void main() {
         Txn(
           accountId: 1,
           type: TxnType.debit,
-          amountPaise: 25000,
+          amountMinor: 25000,
           date: t0,
           source: TxnSource.manual,
         ),
@@ -264,7 +264,7 @@ void main() {
         expect(t.type, TxnType.transfer);
         expect(t.accountId, 1);
         expect(t.toAccountId, 2);
-        expect(t.amountPaise, 50000);
+        expect(t.amountMinor, 50000);
         expect(t.category, Category.transfer);
         expect(env.raw.snapshot().every((e) => e.processed), isTrue);
       },
@@ -334,8 +334,8 @@ void main() {
           month: 12,
           accounts: await env.accounts.all(),
         );
-        expect(r.spentPaise, 25000);
-        expect(r.creditedPaise, 0);
+        expect(r.spentMinor, 25000);
+        expect(r.creditedMinor, 0);
       },
     );
 

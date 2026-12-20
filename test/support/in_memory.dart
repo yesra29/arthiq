@@ -18,6 +18,7 @@ class InMemoryAccountRepository implements AccountRepository {
       bank: account.bank,
       last4: account.last4,
       isDefaultUpi: account.isDefaultUpi,
+      currency: account.currency,
     );
     if (saved.isDefaultUpi) await setDefaultUpi(-1);
     _accounts.add(saved);

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/currency.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
 import '../../ui/format.dart';
@@ -245,13 +246,21 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
   /// Net of the day, ignoring transfers and statement-excluded rows.
   String _dayTotal(List<Txn> ts) {
-    var net = 0;
+    // One net per currency: different currencies are never added together.
+    final net = <String, int>{};
     for (final t in ts) {
       if (t.excludedByStatement) continue;
-      if (t.type == TxnType.credit) net += t.amountPaise;
-      if (t.type == TxnType.debit) net -= t.amountPaise;
+      if (t.type == TxnType.credit) {
+        net[t.currency] = (net[t.currency] ?? 0) + t.amountMinor;
+      }
+      if (t.type == TxnType.debit) {
+        net[t.currency] = (net[t.currency] ?? 0) - t.amountMinor;
+      }
     }
-    return formatRupees(net, sign: true);
+    if (net.isEmpty) return formatMoney(0, kDefaultCurrency, sign: true);
+    final codes = net.keys.toList()..sort();
+    return [for (final c in codes) formatMoney(net[c]!, c, sign: true)]
+        .join(' · ');
   }
 }
 

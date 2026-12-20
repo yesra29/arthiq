@@ -74,22 +74,22 @@ void main() {
         final r = parse(
           'Avl Bal Rs.9,000.00. Rs.100.00 debited from a/c XX1234',
         )!;
-        expect(r.amountPaise, 10000);
-        expect(r.availableBalancePaise, 900000);
+        expect(r.amountMinor, 10000);
+        expect(r.availableBalanceMinor, 900000);
       },
     );
 
     test('Indian digit grouping', () {
       expect(
-        parse('Rs.1,25,000.50 credited to a/c XX1234')!.amountPaise,
+        parse('Rs.1,25,000.50 credited to a/c XX1234')!.amountMinor,
         12500050,
       );
     });
 
     test('rupee symbol, Rs and INR spellings', () {
-      expect(parse('₹10 debited from a/c XX1234')!.amountPaise, 1000);
-      expect(parse('Rs 10 debited from a/c XX1234')!.amountPaise, 1000);
-      expect(parse('INR10.5 debited from a/c XX1234')!.amountPaise, 1050);
+      expect(parse('₹10 debited from a/c XX1234')!.amountMinor, 1000);
+      expect(parse('Rs 10 debited from a/c XX1234')!.amountMinor, 1000);
+      expect(parse('INR10.5 debited from a/c XX1234')!.amountMinor, 1050);
     });
   });
 

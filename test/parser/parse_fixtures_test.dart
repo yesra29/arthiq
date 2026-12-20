@@ -41,8 +41,8 @@ void main() {
           }
           expect(result, isNotNull, reason: 'fixture $id should parse');
           expect(
-            result!.amountPaise,
-            expected['amountPaise'],
+            result!.amountMinor,
+            expected['amountMinor'],
             reason: '$id amount',
           );
           expect(result.type.name, expected['type'], reason: '$id type');
@@ -50,8 +50,8 @@ void main() {
           expect(result.merchant, expected['merchant'], reason: '$id merchant');
           expect(result.refNo, expected['refNo'], reason: '$id refNo');
           expect(
-            result.availableBalancePaise,
-            expected['availableBalancePaise'],
+            result.availableBalanceMinor,
+            expected['availableBalanceMinor'],
             reason: '$id balance',
           );
           expect(

@@ -1,5 +1,6 @@
 import 'allowlists.dart';
 import 'category_rules.dart';
+import 'currency.dart';
 import 'models.dart';
 
 /// Where a transaction was captured from; used for de-duplication.
@@ -27,6 +28,12 @@ class TxnOrigin {
   }
 }
 
+/// Two captures can describe one payment only in the same currency. An
+/// unconfirmed currency (`XXX`) is compatible with any: it is resolved to the
+/// other capture's currency when they merge.
+bool currenciesCompatible(String a, String b) =>
+    a == b || a == kUnknownCurrency || b == kUnknownCurrency;
+
 /// Decides whether two captures describe the same real-world payment.
 class TxnMatcher {
   static const Duration window = Duration(minutes: 10);
@@ -47,7 +54,10 @@ class TxnMatcher {
         incoming.source == TxnSource.manual) {
       return false;
     }
-    if (existing.amountPaise != incoming.amountPaise) return false;
+    if (existing.amountMinor != incoming.amountMinor) return false;
+    if (!currenciesCompatible(existing.currency, incoming.currency)) {
+      return false;
+    }
     if (existing.date.difference(incoming.date).abs() > window) return false;
 
     final int legAccount;
@@ -118,8 +128,15 @@ class TxnMerger {
       category = rules.categorise(merchant);
     }
 
+    // An unconfirmed currency takes the other capture's confirmed one.
+    final resolved =
+        existing.currencyUnconfirmed && !incoming.currencyUnconfirmed;
+    final currency = resolved ? incoming.currency : existing.currency;
+
     return existing.copyWith(
       accountId: account,
+      currency: currency,
+      clearFx: resolved,
       merchant: merchant,
       category: category,
       refNo: existing.refNo ?? incoming.refNo,

@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../domain/exchange.dart';
 import '../domain/models.dart';
 import '../domain/repositories.dart';
 import 'app_database.dart';
@@ -23,6 +24,7 @@ class DriftAccountRepository implements AccountRepository {
     bank: r.bank,
     last4: r.last4,
     isDefaultUpi: r.isDefaultUpi,
+    currency: r.currency,
   );
 
   @override
@@ -54,6 +56,7 @@ class DriftAccountRepository implements AccountRepository {
             bank: Value(account.bank),
             last4: account.last4,
             isDefaultUpi: Value(account.isDefaultUpi),
+            currency: Value(account.currency),
           ),
         );
     return Account(
@@ -62,6 +65,7 @@ class DriftAccountRepository implements AccountRepository {
       bank: account.bank,
       last4: account.last4,
       isDefaultUpi: account.isDefaultUpi,
+      currency: account.currency,
     );
   });
 
@@ -78,6 +82,11 @@ class DriftAccountRepository implements AccountRepository {
       const AccountsCompanion(isDefaultUpi: Value(true)),
     );
   });
+
+  Future<void> setCurrency(int id, String currency) =>
+      (_db.update(_db.accounts)..where((t) => t.id.equals(id))).write(
+        AccountsCompanion(currency: Value(currency)),
+      );
 
   Future<void> rename(int id, String nickname) =>
       (_db.update(_db.accounts)..where((t) => t.id.equals(id))).write(
@@ -184,12 +193,16 @@ class DriftTxnRepository implements TxnRepository {
   DriftTxnRepository(this._db);
   final AppDatabase _db;
 
+  /// Converts a database row to the domain model.
+  Txn mapRow(TxnRow r) => _map(r);
+
   Txn _map(TxnRow r) => Txn(
     id: r.id,
     accountId: r.accountId,
     toAccountId: r.toAccountId,
     type: TxnType.values.byName(r.type),
-    amountPaise: r.amountPaise,
+    amountMinor: r.amountMinor,
+    currency: r.currency,
     date: DateTime.fromMillisecondsSinceEpoch(r.date),
     category: Category(r.category),
     merchant: r.merchant,
@@ -200,13 +213,21 @@ class DriftTxnRepository implements TxnRepository {
     verified: r.verified,
     excludedByStatement: r.excludedByStatement,
     rawEventId: r.rawEventId,
+    fxAmountMinor: r.fxAmountMinor,
+    fxCurrency: r.fxCurrency,
+    fxRateE8: r.fxRateE8,
+    fxRateDate: r.fxRateDate == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(r.fxRateDate!),
+    fxRateSource: r.fxRateSource,
   );
 
   TxnsCompanion _companion(Txn t) => TxnsCompanion.insert(
     accountId: t.accountId,
     toAccountId: Value(t.toAccountId),
     type: t.type.name,
-    amountPaise: t.amountPaise,
+    amountMinor: t.amountMinor,
+    currency: Value(t.currency),
     date: t.date.millisecondsSinceEpoch,
     category: t.category.name,
     merchant: Value(t.merchant),
@@ -217,6 +238,11 @@ class DriftTxnRepository implements TxnRepository {
     verified: Value(t.verified),
     excludedByStatement: Value(t.excludedByStatement),
     rawEventId: Value(t.rawEventId),
+    fxAmountMinor: Value(t.fxAmountMinor),
+    fxCurrency: Value(t.fxCurrency),
+    fxRateE8: Value(t.fxRateE8),
+    fxRateDate: Value(t.fxRateDate?.millisecondsSinceEpoch),
+    fxRateSource: Value(t.fxRateSource),
   );
 
   @override
@@ -236,8 +262,12 @@ class DriftTxnRepository implements TxnRepository {
   }
 
   @override
-  Future<void> delete(int id) =>
-      (_db.delete(_db.txns)..where((t) => t.id.equals(id))).go();
+  Future<void> delete(int id) => _db.transaction(() async {
+    await (_db.delete(_db.txns)..where((t) => t.id.equals(id))).go();
+    // Deleting a transaction frees its statement-row key, so importing the
+    // statement again can restore it.
+    await (_db.delete(_db.importedRows)..where((t) => t.txnId.equals(id))).go();
+  });
 
   @override
   Future<List<Txn>> between(DateTime from, DateTime to) async {
@@ -266,4 +296,90 @@ class DriftTxnRepository implements TxnRepository {
             ..orderBy([(t) => OrderingTerm.desc(t.date)]))
           .watch()
           .map((rows) => rows.map(_map).toList());
+}
+
+class DriftExchangeRateRepository implements ExchangeRateRepository {
+  DriftExchangeRateRepository(this._db);
+  final AppDatabase _db;
+
+  ExchangeRate _map(ExchangeRateRow r) => ExchangeRate(
+    base: r.base,
+    quote: r.quote,
+    rateE8: r.rateE8,
+    date: DateTime.fromMillisecondsSinceEpoch(r.day),
+    source: r.source,
+  );
+
+  @override
+  Future<List<ExchangeRate>> all() async {
+    final rows =
+        await (_db.select(_db.exchangeRates)..orderBy([
+              (t) => OrderingTerm.desc(t.day),
+              (t) => OrderingTerm.asc(t.base),
+              (t) => OrderingTerm.asc(t.quote),
+            ]))
+            .get();
+    return rows.map(_map).toList();
+  }
+
+  Stream<List<ExchangeRate>> watch() =>
+      (_db.select(_db.exchangeRates)..orderBy([
+            (t) => OrderingTerm.desc(t.day),
+            (t) => OrderingTerm.asc(t.base),
+            (t) => OrderingTerm.asc(t.quote),
+          ]))
+          .watch()
+          .map((rows) => rows.map(_map).toList());
+
+  @override
+  Future<void> save(ExchangeRate rate) => _db
+      .into(_db.exchangeRates)
+      .insertOnConflictUpdate(
+        ExchangeRatesCompanion.insert(
+          base: rate.base,
+          quote: rate.quote,
+          day: dayOf(rate.date).millisecondsSinceEpoch,
+          rateE8: rate.rateE8,
+          source: Value(rate.source),
+        ),
+      );
+
+  @override
+  Future<void> delete(ExchangeRate rate) =>
+      (_db.delete(_db.exchangeRates)..where(
+            (t) =>
+                t.base.equals(rate.base) &
+                t.quote.equals(rate.quote) &
+                t.day.equals(dayOf(rate.date).millisecondsSinceEpoch),
+          ))
+          .go();
+}
+
+class DriftImportedRowRepository implements ImportedRowRepository {
+  DriftImportedRowRepository(this._db);
+  final AppDatabase _db;
+
+  @override
+  Future<Set<String>> existing(Iterable<String> keys) async {
+    final list = keys.toList();
+    final found = <String>{};
+    for (var i = 0; i < list.length; i += 500) {
+      final chunk = list.sublist(
+        i,
+        i + 500 > list.length ? list.length : i + 500,
+      );
+      final rows = await (_db.select(
+        _db.importedRows,
+      )..where((t) => t.key.isIn(chunk))).get();
+      found.addAll(rows.map((r) => r.key));
+    }
+    return found;
+  }
+
+  @override
+  Future<void> add(String key, int? txnId) => _db
+      .into(_db.importedRows)
+      .insertOnConflictUpdate(
+        ImportedRowsCompanion.insert(key: key, txnId: Value(txnId)),
+      );
 }

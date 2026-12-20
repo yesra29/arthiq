@@ -57,7 +57,7 @@ void main() {
     expect(r.imported.acked, 1);
     expect(queue.pending, isEmpty);
     final t = (await allTxns()).single;
-    expect((t.accountId, t.type, t.amountPaise), (1, TxnType.debit, 25000));
+    expect((t.accountId, t.type, t.amountMinor), (1, TxnType.debit, 25000));
     expect(t.category, Category.food);
     expect(t.source, TxnSource.sms);
     expect((await DriftRawEventRepository(db).unprocessed()), isEmpty);

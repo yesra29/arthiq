@@ -2,6 +2,7 @@ import '../domain/allowlists.dart';
 import '../domain/ingestion.dart';
 import '../platform/queue_api.g.dart';
 import 'app_database.dart';
+import 'conversion_service.dart';
 import 'drift_repositories.dart';
 import 'queue_import.dart';
 
@@ -36,5 +37,7 @@ Future<PipelineResult> runIngestion(
     db,
     apps: apps,
   ).processAllUnprocessed();
+  // New foreign-currency transactions get their stored conversion right away.
+  await ConversionService(db).apply();
   return PipelineResult(imported, outcomes);
 }

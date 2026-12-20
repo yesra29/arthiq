@@ -16,7 +16,7 @@ Txn t({
   id: id,
   accountId: account,
   type: type,
-  amountPaise: amount,
+  amountMinor: amount,
   date: t0.add(Duration(minutes: minutes)),
   source: TxnSource.sms,
   excludedByStatement: excluded,
@@ -103,7 +103,7 @@ void main() {
         accountId: 1,
         toAccountId: 2,
         type: TxnType.transfer,
-        amountPaise: 50000,
+        amountMinor: 50000,
         date: t0,
         source: TxnSource.sms,
       );
@@ -139,7 +139,7 @@ void main() {
       expect(m.type, TxnType.transfer);
       expect(m.accountId, 1); // from (debited)
       expect(m.toAccountId, 2); // to (credited)
-      expect(m.amountPaise, 50000);
+      expect(m.amountMinor, 50000);
       expect(m.date, t0);
       expect(m.category, Category.transfer);
       expect(m.merchant, 'self@fakebank');

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/currency.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
 import '../../ui/format.dart';
@@ -38,10 +39,12 @@ class _TxnEditorState extends ConsumerState<_TxnEditor> {
   late int _accountId = widget.existing?.accountId ?? kOtherAccountId;
   late Category _category = widget.existing?.category ?? Category.uncategorised;
   late DateTime _date = widget.existing?.date ?? DateTime.now();
+  late String _currency =
+      widget.existing?.currency ?? ref.read(reportingCurrencyProvider);
   late final _amount = TextEditingController(
     text: widget.existing == null
         ? ''
-        : (widget.existing!.amountPaise / 100).toStringAsFixed(2),
+        : minorToInput(widget.existing!.amountMinor, widget.existing!.currency),
   );
   late final _merchant = TextEditingController(
     text: widget.existing?.merchant ?? '',
@@ -58,7 +61,7 @@ class _TxnEditorState extends ConsumerState<_TxnEditor> {
   }
 
   Future<void> _save() async {
-    final paise = parseRupeesToPaise(_amount.text);
+    final paise = parseMoneyInput(_amount.text, _currency);
     if (paise == null || paise <= 0) {
       setState(() => _error = 'Enter a valid amount');
       return;
@@ -72,7 +75,8 @@ class _TxnEditorState extends ConsumerState<_TxnEditor> {
         Txn(
           accountId: _accountId,
           type: _type,
-          amountPaise: paise,
+          amountMinor: paise,
+          currency: _currency,
           date: _date,
           category: _category,
           merchant: merchant.isEmpty ? null : merchant,
@@ -88,7 +92,8 @@ class _TxnEditorState extends ConsumerState<_TxnEditor> {
           accountId: _accountId,
           toAccountId: e.toAccountId,
           type: _type,
-          amountPaise: paise,
+          amountMinor: paise,
+          currency: _currency,
           date: _date,
           category: _category,
           merchant: merchant.isEmpty ? null : merchant,
@@ -102,6 +107,8 @@ class _TxnEditorState extends ConsumerState<_TxnEditor> {
         ),
       );
     }
+    // An edit drops any stored conversion; it is recomputed from the rates.
+    await ref.read(conversionServiceProvider).apply();
     if (mounted) Navigator.pop(context);
   }
 
@@ -157,11 +164,41 @@ class _TxnEditorState extends ConsumerState<_TxnEditor> {
             onSelectionChanged: (s) => setState(() => _type = s.first),
           ),
           SizedBox(height: 12.h),
-          TextField(
-            key: Key('amount'),
-            controller: _amount,
-            keyboardType: TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: 'Amount', prefixText: '₹ '),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 120.w,
+                child: DropdownButtonFormField<String>(
+                  key: Key('currency'),
+                  isExpanded: true,
+                  initialValue: _currency,
+                  decoration: InputDecoration(labelText: 'Currency'),
+                  items: [
+                    if (_currency == kUnknownCurrency)
+                      DropdownMenuItem(
+                        value: kUnknownCurrency,
+                        child: Text('Not set'),
+                      ),
+                    for (final c in Currency.all)
+                      DropdownMenuItem(value: c.code, child: Text(c.code)),
+                  ],
+                  onChanged: (v) => setState(() => _currency = v ?? _currency),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: TextField(
+                  key: Key('amount'),
+                  controller: _amount,
+                  keyboardType: TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: 'Amount',
+                    prefixText: '${Currency.find(_currency)?.symbol ?? ''} ',
+                  ),
+                ),
+              ),
+            ],
           ),
           SizedBox(height: 8.h),
           TextField(

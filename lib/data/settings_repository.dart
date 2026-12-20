@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../domain/allowlists.dart';
+import '../domain/currency.dart';
 import '../platform/queue_api.g.dart';
 import 'app_database.dart';
 
@@ -13,6 +14,7 @@ class Settings {
     this.onboarded = false,
     this.lockEnabled = false,
     this.backfillDone = false,
+    this.reportingCurrency = kDefaultCurrency,
   });
 
   /// Bank sender HEADERs (no region/suffix), upper case.
@@ -27,6 +29,10 @@ class Settings {
   final bool lockEnabled;
   final bool backfillDone;
 
+  /// The preferred currency: consolidated totals and insights are shown in
+  /// it. Original transaction amounts and currencies are never changed.
+  final String reportingCurrency;
+
   static Settings defaults() => Settings(
     senders: BankSenderAllowlist.seeded().headers,
     apps: NotificationAppAllowlist.seeded().apps,
@@ -39,6 +45,7 @@ class Settings {
     bool? onboarded,
     bool? lockEnabled,
     bool? backfillDone,
+    String? reportingCurrency,
   }) => Settings(
     senders: senders ?? this.senders,
     apps: apps ?? this.apps,
@@ -47,6 +54,7 @@ class Settings {
     onboarded: onboarded ?? this.onboarded,
     lockEnabled: lockEnabled ?? this.lockEnabled,
     backfillDone: backfillDone ?? this.backfillDone,
+    reportingCurrency: reportingCurrency ?? this.reportingCurrency,
   );
 
   BankSenderAllowlist get senderAllowlist => BankSenderAllowlist(senders);
@@ -94,6 +102,9 @@ class SettingsRepository {
       onboarded: m['onboarded'] == 'true',
       lockEnabled: m['lock'] == 'true',
       backfillDone: m['backfillDone'] == 'true',
+      reportingCurrency: Currency.isKnown(m['reportingCurrency'])
+          ? m['reportingCurrency']!
+          : kDefaultCurrency,
     );
   }
 
@@ -123,4 +134,6 @@ class SettingsRepository {
   Future<void> setOnboarded(bool v) => _put('onboarded', '$v');
   Future<void> setLockEnabled(bool v) => _put('lock', '$v');
   Future<void> setBackfillDone(bool v) => _put('backfillDone', '$v');
+  Future<void> setReportingCurrency(String code) =>
+      _put('reportingCurrency', code);
 }

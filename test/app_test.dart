@@ -163,7 +163,7 @@ void main() {
         Txn(
           accountId: acc.id,
           type: TxnType.debit,
-          amountPaise: 25000,
+          amountMinor: 25000,
           date: now,
           source: TxnSource.manual,
         ),
@@ -172,7 +172,7 @@ void main() {
         Txn(
           accountId: acc.id,
           type: TxnType.credit,
-          amountPaise: 100000,
+          amountMinor: 100000,
           date: now,
           source: TxnSource.manual,
         ),

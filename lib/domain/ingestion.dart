@@ -122,7 +122,8 @@ class IngestionService {
       type: parsed.type == parser.ParsedTxnType.credit
           ? TxnType.credit
           : TxnType.debit,
-      amountPaise: parsed.amountPaise,
+      amountMinor: parsed.amountMinor,
+      currency: parsed.currency,
       date: event.receivedAt,
       category: _rules.categorise(parsed.merchant),
       merchant: parsed.merchant,

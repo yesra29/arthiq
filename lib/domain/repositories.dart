@@ -1,3 +1,4 @@
+import 'exchange.dart';
 import 'models.dart';
 
 /// Persistence boundaries. The domain is independent of the database; the
@@ -47,4 +48,20 @@ abstract interface class TxnRepository {
 
   /// Transactions whose `date` is within `[from, to]` inclusive.
   Future<List<Txn>> between(DateTime from, DateTime to);
+}
+
+/// Manually entered exchange rates.
+abstract interface class ExchangeRateRepository {
+  Future<List<ExchangeRate>> all();
+
+  /// Adds the rate, replacing one for the same pair and day.
+  Future<void> save(ExchangeRate rate);
+  Future<void> delete(ExchangeRate rate);
+}
+
+/// Keys of statement rows that were already imported.
+abstract interface class ImportedRowRepository {
+  /// The subset of [keys] that were imported before.
+  Future<Set<String>> existing(Iterable<String> keys);
+  Future<void> add(String key, int? txnId);
 }

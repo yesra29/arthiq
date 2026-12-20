@@ -1,3 +1,4 @@
+import '../domain/currency.dart';
 import 'money.dart';
 import 'parsed_txn.dart';
 import 'rejection.dart';
@@ -23,12 +24,21 @@ ParsedTxn? parse(String body, {String? sender}) {
   if (type == null) return null;
 
   final balance = _balanceRegex.firstMatch(text);
-  final balancePaise = balance == null
+  final balanceMinor = balance == null
       ? null
-      : parseAmountToPaise(balance.group(1)!);
+      : parseAmountToMinor(balance.group(1)!);
 
-  final amount = _extractAmount(text, balance);
-  if (amount == null) return null;
+  // INR first: every message that parsed before parses exactly as before.
+  var amount = _extractAmount(text, balance);
+  var currency = 'INR';
+  var uncertain = false;
+  if (amount == null) {
+    final foreign = _extractForeignAmount(text);
+    if (foreign == null) return null;
+    amount = foreign.minor;
+    currency = foreign.currency;
+    uncertain = foreign.uncertain;
+  }
 
   final last4 = _last4Regex.firstMatch(text)?.group(1);
   final refNo = _extractRef(text);
@@ -38,16 +48,18 @@ ParsedTxn? parse(String body, {String? sender}) {
   if (last4 != null) confidence += 0.15;
   if (refNo != null) confidence += 0.15;
   if (merchant != null) confidence += 0.1;
-  if (balancePaise != null) confidence += 0.1;
+  if (balanceMinor != null) confidence += 0.1;
   if (confidence > 1.0) confidence = 1.0;
 
   return ParsedTxn(
-    amountPaise: amount,
+    amountMinor: amount,
+    currency: currency,
+    currencyUncertain: uncertain,
     type: type,
     last4: last4,
     merchant: merchant,
     refNo: refNo,
-    availableBalancePaise: balancePaise,
+    availableBalanceMinor: balanceMinor,
     confidence: confidence,
   );
 }
@@ -96,7 +108,7 @@ final RegExp _currencyAmount = _r(
 int? _extractAmount(String text, RegExpMatch? balance) {
   final adjacent = _verbAdjacentAmount.firstMatch(text);
   if (adjacent != null) {
-    final v = parseAmountToPaise(adjacent.group(1)!);
+    final v = parseAmountToMinor(adjacent.group(1)!);
     if (v != null) return v;
   }
   for (final m in _currencyAmount.allMatches(text)) {
@@ -106,13 +118,110 @@ int? _extractAmount(String text, RegExpMatch? balance) {
     // Skip limits ("Avl Limit Rs ...") – they are not the amount moved.
     final before = text.substring(m.start < 20 ? 0 : m.start - 20, m.start);
     if (_limitBefore.hasMatch(before)) continue;
-    final v = parseAmountToPaise(m.group(1)!);
+    final v = parseAmountToMinor(m.group(1)!);
     if (v != null) return v;
   }
   return null;
 }
 
-final RegExp _limitBefore = _r(r'limit\s*(?:is|:|-)?\s*$');
+final RegExp _limitBefore = _r(
+  r'(?:limit|bal(?:ance|\.)?)\s*(?:is|of|:|-)?\s*$',
+);
+
+class _Foreign {
+  const _Foreign(this.minor, this.currency, this.uncertain);
+  final int minor;
+  final String currency;
+  final bool uncertain;
+}
+
+/// Symbols that name exactly one currency.
+const Map<String, String> _symbolCurrency = {
+  '€': 'EUR',
+  '£': 'GBP',
+  '₩': 'KRW',
+  '₺': 'TRY',
+  '₫': 'VND',
+  '₱': 'PHP',
+  '₪': 'ILS',
+  '฿': 'THB',
+  '₽': 'RUB',
+  '₴': 'UAH',
+  '₦': 'NGN',
+  '৳': 'BDT',
+  r'US$': 'USD',
+  r'A$': 'AUD',
+  r'AU$': 'AUD',
+  r'C$': 'CAD',
+  r'CA$': 'CAD',
+  r'S$': 'SGD',
+  r'SG$': 'SGD',
+  r'NZ$': 'NZD',
+  r'HK$': 'HKD',
+  r'R$': 'BRL',
+  'CN¥': 'CNY',
+  'JP¥': 'JPY',
+};
+
+/// Symbols shared by several currencies: never guessed.
+const Set<String> _ambiguousSymbols = {r'$', '¥', '￥'};
+
+final String _codes = [
+  for (final c in Currency.all)
+    if (c.code != 'INR') c.code,
+].join('|');
+final String _symbols = [
+  ...(_symbolCurrency.keys.toList()
+    ..sort((a, b) => b.length.compareTo(a.length))),
+  ..._ambiguousSymbols,
+].map(RegExp.escape).join('|');
+
+/// A decimal number with at most three decimals (validated per currency).
+const String _fnum = r'(\d{1,3}(?:,\d{3})+(?:\.\d{1,3})?|\d+(?:\.\d{1,3})?)';
+
+final RegExp _foreignAmount = RegExp(
+  '(?:(?<![A-Za-z])($_codes)(?![A-Za-z])|($_symbols))\\s*$_fnum'
+  '|$_fnum\\s*(?<![A-Za-z])($_codes)(?![A-Za-z])',
+);
+
+/// An amount in a currency other than INR, only when the message names the
+/// currency explicitly (ISO code or symbol). An ambiguous symbol such as `$`
+/// yields the unknown currency `XXX` flagged as uncertain; it is never guessed.
+_Foreign? _extractForeignAmount(String text) {
+  for (final m in _foreignAmount.allMatches(text)) {
+    final before = text.substring(m.start < 20 ? 0 : m.start - 20, m.start);
+    if (_limitBefore.hasMatch(before)) continue;
+    String? code;
+    var uncertain = false;
+    String? number;
+    if (m.group(1) != null) {
+      code = m.group(1)!.toUpperCase();
+      number = m.group(3);
+    } else if (m.group(2) != null) {
+      final sym = m.group(2)!;
+      number = m.group(3);
+      final known = _symbolCurrency.entries
+          .where((e) => e.key.toLowerCase() == sym.toLowerCase())
+          .map((e) => e.value)
+          .firstOrNull;
+      if (known != null) {
+        code = known;
+      } else {
+        code = kUnknownCurrency;
+        uncertain = true;
+      }
+    } else {
+      number = m.group(4);
+      code = m.group(5)?.toUpperCase();
+    }
+    if (code == null || number == null) continue;
+    final digits = Currency.of(code).minorDigits;
+    final v = parseAmountToMinor(number, minorDigits: digits);
+    if (v == null || v == 0) continue;
+    return _Foreign(v, code, uncertain);
+  }
+  return null;
+}
 
 final RegExp _last4Regex = _r(
   r'\b(?:a/?c(?:count)?|acct|card)\b\.?\s*(?:no\.?|number|ending(?:\s+with)?)?\s*[:.\-]?\s*(?:[x*]+\s*)?(\d{3,4})(?!\d)',

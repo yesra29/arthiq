@@ -9,17 +9,25 @@ enum ParsedTxnType { credit, debit }
 /// Deliberately does not retain the original message body.
 class ParsedTxn {
   const ParsedTxn({
-    required this.amountPaise,
+    required this.amountMinor,
     required this.type,
     required this.confidence,
+    this.currency = 'INR',
+    this.currencyUncertain = false,
     this.last4,
     this.merchant,
     this.refNo,
-    this.availableBalancePaise,
+    this.availableBalanceMinor,
   });
 
-  /// Transaction amount in integer paise (1 rupee = 100 paise).
-  final int amountPaise;
+  /// Transaction amount in integer minor units of [currency] (paise for INR).
+  final int amountMinor;
+
+  /// ISO 4217 code. INR unless the message explicitly names another currency.
+  /// `XXX` when the message uses an ambiguous symbol such as `$`; then
+  /// [currencyUncertain] is true and the app asks the user to confirm.
+  final String currency;
+  final bool currencyUncertain;
 
   final ParsedTxnType type;
 
@@ -33,8 +41,8 @@ class ParsedTxn {
   /// UPI reference / RRN / bank reference number.
   final String? refNo;
 
-  /// Available balance in paise, when the message reports one.
-  final int? availableBalancePaise;
+  /// Available balance in minor units, when the message reports one.
+  final int? availableBalanceMinor;
 
   /// Heuristic 0.0–1.0 based on how many fields could be extracted.
   final double confidence;
@@ -42,27 +50,31 @@ class ParsedTxn {
   @override
   bool operator ==(Object other) =>
       other is ParsedTxn &&
-      other.amountPaise == amountPaise &&
+      other.amountMinor == amountMinor &&
+      other.currency == currency &&
+      other.currencyUncertain == currencyUncertain &&
       other.type == type &&
       other.last4 == last4 &&
       other.merchant == merchant &&
       other.refNo == refNo &&
-      other.availableBalancePaise == availableBalancePaise &&
+      other.availableBalanceMinor == availableBalanceMinor &&
       other.confidence == confidence;
 
   @override
   int get hashCode => Object.hash(
-    amountPaise,
+    amountMinor,
+    currency,
+    currencyUncertain,
     type,
     last4,
     merchant,
     refNo,
-    availableBalancePaise,
+    availableBalanceMinor,
     confidence,
   );
 
   /// Omits merchant and reference so logs never carry personal data.
   @override
   String toString() =>
-      'ParsedTxn(${type.name}, $amountPaise paise, confidence: $confidence)';
+      'ParsedTxn(${type.name}, $amountMinor $currency, confidence: $confidence)';
 }

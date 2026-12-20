@@ -2,6 +2,7 @@
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/currency.dart';
 import '../../domain/models.dart';
 
 const bankChoices = <String, String>{
@@ -45,6 +46,7 @@ class _AccountDialogState extends State<_AccountDialog> {
   final _nickname = TextEditingController();
   final _number = TextEditingController();
   String? _bank;
+  String _currency = kDefaultCurrency;
   bool _defaultUpi = false;
   String? _error;
 
@@ -68,6 +70,7 @@ class _AccountDialogState extends State<_AccountDialog> {
         accountNumber: _number.text,
         bank: _bank,
         isDefaultUpi: _defaultUpi,
+        currency: _currency,
       );
       Navigator.pop(context, a);
     } on ArgumentError {
@@ -112,6 +115,20 @@ class _AccountDialogState extends State<_AccountDialog> {
                   DropdownMenuItem(value: e.key, child: Text(e.value)),
               ],
               onChanged: (v) => setState(() => _bank = v),
+            ),
+            SizedBox(height: 12.h),
+            DropdownButtonFormField<String>(
+              key: Key('account-currency'),
+              initialValue: _currency,
+              decoration: InputDecoration(labelText: 'Account currency'),
+              items: [
+                for (final c in Currency.all)
+                  DropdownMenuItem(
+                    value: c.code,
+                    child: Text('${c.code} · ${c.name}'),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _currency = v ?? _currency),
             ),
             if (widget.offerDefaultUpi)
               SwitchListTile(

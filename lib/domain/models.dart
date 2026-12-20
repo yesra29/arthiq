@@ -1,10 +1,13 @@
-/// Domain models (CLAUDE.md section 1.8). Amounts are integer paise.
+/// Domain models. Amounts are integer minor units of the transaction's own
+/// currency (paise for INR); see `currency.dart`.
 library;
+
+import 'currency.dart';
 
 enum TxnType { credit, debit, transfer }
 
-/// `email` and `statement` exist for future compatibility only; no MVP code
-/// path may create a Txn with either value.
+/// `statement` rows come only from the user-confirmed bank statement import.
+/// `email` exists for future compatibility only; no code path creates it.
 enum TxnSource { notification, sms, email, statement, manual }
 
 enum MonthState { estimated, verified }
@@ -22,6 +25,7 @@ class Account {
     this.bank,
     required this.last4,
     this.isDefaultUpi = false,
+    this.currency = kDefaultCurrency,
   }) : assert(last4.length <= 4);
 
   /// Builds an account from what the user typed: a full account number or just
@@ -33,6 +37,7 @@ class Account {
     required String accountNumber,
     String? bank,
     bool isDefaultUpi = false,
+    String currency = kDefaultCurrency,
   }) {
     final digits = accountNumber.replaceAll(RegExp(r'\D'), '');
     if (digits.length < 4) {
@@ -44,6 +49,7 @@ class Account {
       bank: bank,
       last4: digits.substring(digits.length - 4),
       isDefaultUpi: isDefaultUpi,
+      currency: currency,
     );
   }
 
@@ -62,16 +68,25 @@ class Account {
   final String last4;
   final bool isDefaultUpi;
 
+  /// The currency this account is held in (ISO 4217). Its transactions keep
+  /// their own currency, which may differ.
+  final String currency;
+
   bool get isOther => id == kOtherAccountId;
 
-  Account copyWith({String? nickname, String? bank, bool? isDefaultUpi}) =>
-      Account(
-        id: id,
-        nickname: nickname ?? this.nickname,
-        bank: bank ?? this.bank,
-        last4: last4,
-        isDefaultUpi: isDefaultUpi ?? this.isDefaultUpi,
-      );
+  Account copyWith({
+    String? nickname,
+    String? bank,
+    bool? isDefaultUpi,
+    String? currency,
+  }) => Account(
+    id: id,
+    nickname: nickname ?? this.nickname,
+    bank: bank ?? this.bank,
+    last4: last4,
+    isDefaultUpi: isDefaultUpi ?? this.isDefaultUpi,
+    currency: currency ?? this.currency,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -80,10 +95,12 @@ class Account {
       other.nickname == nickname &&
       other.bank == bank &&
       other.last4 == last4 &&
-      other.isDefaultUpi == isDefaultUpi;
+      other.isDefaultUpi == isDefaultUpi &&
+      other.currency == currency;
 
   @override
-  int get hashCode => Object.hash(id, nickname, bank, last4, isDefaultUpi);
+  int get hashCode =>
+      Object.hash(id, nickname, bank, last4, isDefaultUpi, currency);
 
   @override
   String toString() => 'Account(id: $id)';
@@ -119,7 +136,8 @@ class Txn {
     required this.accountId,
     this.toAccountId,
     required this.type,
-    required this.amountPaise,
+    required this.amountMinor,
+    this.currency = kDefaultCurrency,
     required this.date,
     this.category = Category.uncategorised,
     this.merchant,
@@ -130,7 +148,12 @@ class Txn {
     this.verified = false,
     this.excludedByStatement = false,
     this.rawEventId,
-  }) : assert(amountPaise > 0);
+    this.fxAmountMinor,
+    this.fxCurrency,
+    this.fxRateE8,
+    this.fxRateDate,
+    this.fxRateSource,
+  }) : assert(amountMinor > 0);
 
   /// Null until the repository assigns one.
   final int? id;
@@ -139,7 +162,14 @@ class Txn {
   /// Receiving account; set only for [TxnType.transfer].
   final int? toAccountId;
   final TxnType type;
-  final int amountPaise;
+
+  /// The original amount in minor units of [currency]. Never rewritten by a
+  /// change of preferred currency.
+  final int amountMinor;
+
+  /// ISO 4217 code of the original amount; [kUnknownCurrency] while the
+  /// currency is unconfirmed.
+  final String currency;
   final DateTime date;
   final Category category;
   final String? merchant;
@@ -151,12 +181,24 @@ class Txn {
   final bool excludedByStatement;
   final int? rawEventId;
 
+  /// Optional stored conversion into [fxCurrency] (the reporting currency at
+  /// the time), with the manual rate that produced it.
+  final int? fxAmountMinor;
+  final String? fxCurrency;
+  final int? fxRateE8;
+  final DateTime? fxRateDate;
+  final String? fxRateSource;
+
+  /// True while the currency still needs the user's confirmation.
+  bool get currencyUnconfirmed => currency == kUnknownCurrency;
+
   Txn copyWith({
     int? id,
     int? accountId,
     int? toAccountId,
     TxnType? type,
-    int? amountPaise,
+    int? amountMinor,
+    String? currency,
     DateTime? date,
     Category? category,
     String? merchant,
@@ -167,12 +209,19 @@ class Txn {
     bool? verified,
     bool? excludedByStatement,
     int? rawEventId,
+    int? fxAmountMinor,
+    String? fxCurrency,
+    int? fxRateE8,
+    DateTime? fxRateDate,
+    String? fxRateSource,
+    bool clearFx = false,
   }) => Txn(
     id: id ?? this.id,
     accountId: accountId ?? this.accountId,
     toAccountId: toAccountId ?? this.toAccountId,
     type: type ?? this.type,
-    amountPaise: amountPaise ?? this.amountPaise,
+    amountMinor: amountMinor ?? this.amountMinor,
+    currency: currency ?? this.currency,
     date: date ?? this.date,
     category: category ?? this.category,
     merchant: merchant ?? this.merchant,
@@ -183,11 +232,16 @@ class Txn {
     verified: verified ?? this.verified,
     excludedByStatement: excludedByStatement ?? this.excludedByStatement,
     rawEventId: rawEventId ?? this.rawEventId,
+    fxAmountMinor: clearFx ? null : fxAmountMinor ?? this.fxAmountMinor,
+    fxCurrency: clearFx ? null : fxCurrency ?? this.fxCurrency,
+    fxRateE8: clearFx ? null : fxRateE8 ?? this.fxRateE8,
+    fxRateDate: clearFx ? null : fxRateDate ?? this.fxRateDate,
+    fxRateSource: clearFx ? null : fxRateSource ?? this.fxRateSource,
   );
 
   /// Omits merchant, note and reference so logs never carry personal data.
   @override
-  String toString() => 'Txn(id: $id, ${type.name}, $amountPaise paise)';
+  String toString() => 'Txn(id: $id, ${type.name}, $amountMinor $currency)';
 }
 
 class MonthStatus {

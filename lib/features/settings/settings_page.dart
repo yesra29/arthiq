@@ -4,11 +4,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/allowlists.dart';
+import '../../domain/currency.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
 import '../../ui/theme.dart';
 import '../accounts/account_form.dart';
 import '../consent/capture_disclosure.dart';
+import '../currency/currency_picker.dart';
+import '../currency/exchange_rates_page.dart';
 import '../lock/lock_gate.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -41,7 +44,8 @@ class SettingsPage extends ConsumerWidget {
                 leading: Icon(Icons.account_balance),
                 title: Text(a.nickname),
                 subtitle: Text(
-                  '••${a.last4}${a.isDefaultUpi ? ' · Default for UPI' : ''}',
+                  '••${a.last4} · ${a.currency}'
+                  '${a.isDefaultUpi ? ' · Default for UPI' : ''}',
                 ),
                 trailing: PopupMenuButton<String>(
                   onSelected: (v) async {
@@ -84,6 +88,44 @@ class SettingsPage extends ConsumerWidget {
                   await ref.read(accountRepoProvider).add(a);
                 }
               },
+            ),
+          ]),
+          SectionTitle('Currency'),
+          _Group([
+            ListTile(
+              key: Key('preferred-currency'),
+              leading: Icon(Icons.currency_exchange),
+              title: Text('Preferred currency'),
+              subtitle: Text(
+                '${settings.reportingCurrency} · '
+                '${Currency.find(settings.reportingCurrency)?.name ?? ''}. '
+                'Totals and insights are shown in it; original amounts are '
+                'never changed.',
+              ),
+              onTap: () async {
+                final c = await pickCurrency(
+                  context,
+                  selected: settings.reportingCurrency,
+                  only: (c) => c.code != kUnknownCurrency,
+                  title: 'Preferred currency',
+                );
+                if (c == null) return;
+                await repo.setReportingCurrency(c);
+                await ref.read(conversionServiceProvider).apply(c);
+              },
+            ),
+            ListTile(
+              key: Key('exchange-rates'),
+              leading: Icon(Icons.swap_horiz),
+              title: Text('Exchange rates'),
+              subtitle: Text(
+                'Enter rates by hand to convert foreign transactions. Nothing '
+                'is looked up online.',
+              ),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => ExchangeRatesPage()),
+              ),
             ),
           ]),
           SectionTitle('Capture sources'),

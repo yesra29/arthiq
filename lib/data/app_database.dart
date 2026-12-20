@@ -32,9 +32,14 @@ class Accounts extends Table {
   // ignore: recursive_getters
   TextColumn get last4 => text().check(last4.length.isSmallerOrEqualValue(4))();
   BoolColumn get isDefaultUpi => boolean().withDefault(const Constant(false))();
+
+  /// ISO 4217 code the account is held in.
+  TextColumn get currency => text().withDefault(const Constant('INR'))();
 }
 
-/// Amounts are integer paise; dates are epoch milliseconds.
+/// Amounts are integer minor units of the row's own [currency]; dates are
+/// epoch milliseconds. The SQL column keeps its original name `amount_paise`
+/// so existing rows need no rewrite.
 @DataClassName('TxnRow')
 @TableIndex(name: 'txns_date', columns: {#date})
 class Txns extends Table {
@@ -45,10 +50,15 @@ class Txns extends Table {
   IntColumn get accountId => integer()();
   IntColumn get toAccountId => integer().nullable()();
   TextColumn get type => text()();
-  IntColumn get amountPaise => integer().check(
-    // ignore: recursive_getters
-    amountPaise.isBiggerThanValue(0),
-  )();
+  IntColumn get amountMinor => integer()
+      .named('amount_paise')
+      .check(
+        // ignore: recursive_getters
+        amountMinor.isBiggerThanValue(0),
+      )();
+
+  /// ISO 4217 code of [amountMinor]; `XXX` while unconfirmed.
+  TextColumn get currency => text().withDefault(const Constant('INR'))();
   IntColumn get date => integer()();
   TextColumn get category => text()();
   TextColumn get merchant => text().nullable()();
@@ -65,6 +75,41 @@ class Txns extends Table {
   /// `processed` flag were lost.
   IntColumn get rawEventId =>
       integer().nullable().unique().references(RawEvents, #id)();
+
+  /// Optional stored conversion into the reporting currency in force when it
+  /// was made, with the manual rate (scaled by 10^8), its date and source.
+  IntColumn get fxAmountMinor => integer().nullable()();
+  TextColumn get fxCurrency => text().nullable()();
+  IntColumn get fxRateE8 => integer().nullable()();
+  IntColumn get fxRateDate => integer().nullable()();
+  TextColumn get fxRateSource => text().nullable()();
+}
+
+/// Manually entered exchange rates: 1 [base] = `rateE8 / 1e8` [quote] from
+/// [day] (epoch ms at local midnight). No rate is ever fetched.
+@DataClassName('ExchangeRateRow')
+class ExchangeRates extends Table {
+  TextColumn get base => text()();
+  TextColumn get quote => text()();
+  IntColumn get day => integer()();
+  IntColumn get rateE8 => integer()();
+  TextColumn get source => text().withDefault(const Constant('manual'))();
+
+  @override
+  Set<Column> get primaryKey => {base, quote, day};
+}
+
+/// A one-way hash of each statement row that was imported, so re-importing
+/// the same statement adds nothing. Holds no description, amount or date.
+@DataClassName('ImportedRowRow')
+class ImportedRows extends Table {
+  TextColumn get key => text()();
+
+  /// The transaction the row created or merged into; null once it is gone.
+  IntColumn get txnId => integer().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {key};
 }
 
 /// Schema only: statement reconciliation is a later phase. Every month is
@@ -96,7 +141,17 @@ class AppSettings extends Table {
 }
 
 /// The Dart-owned application database. Kotlin never opens this file.
-@DriftDatabase(tables: [RawEvents, Accounts, Txns, MonthStatuses, AppSettings])
+@DriftDatabase(
+  tables: [
+    RawEvents,
+    Accounts,
+    Txns,
+    MonthStatuses,
+    AppSettings,
+    ExchangeRates,
+    ImportedRows,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(
@@ -113,13 +168,28 @@ class AppDatabase extends _$AppDatabase {
             ),
       );
 
-  /// Version 1 has not shipped, so the tables above are still the initial
-  /// schema. Any change after the first release needs a migration.
+  /// 1: initial schema (INR only). 2: per-transaction currency, stored
+  /// conversions, account currency, manual exchange rates and the imported
+  /// statement-row keys. Existing rows keep their values and become INR.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(accounts, accounts.currency);
+        await m.addColumn(txns, txns.currency);
+        await m.addColumn(txns, txns.fxAmountMinor);
+        await m.addColumn(txns, txns.fxCurrency);
+        await m.addColumn(txns, txns.fxRateE8);
+        await m.addColumn(txns, txns.fxRateDate);
+        await m.addColumn(txns, txns.fxRateSource);
+        await m.createTable(exchangeRates);
+        await m.createTable(importedRows);
+      }
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },

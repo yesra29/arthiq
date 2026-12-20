@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/currency.dart';
+import '../../domain/exchange.dart';
 import '../../domain/models.dart';
 import '../../domain/totals.dart';
 import '../../state/providers.dart';
@@ -205,6 +207,10 @@ class TxnRow extends ConsumerWidget {
       TxnType.debit => 'Debit',
       TxnType.transfer => 'Transfer',
     };
+    final reporting = ref.watch(reportingCurrencyProvider);
+    final converted = t.currency == reporting || t.currencyUnconfirmed
+        ? null
+        : Conversions.inReporting(t, reporting);
     return InkWell(
       onTap: () => Navigator.push(
         context,
@@ -262,8 +268,9 @@ class TxnRow extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    formatRupees(
-                      t.type == TxnType.debit ? -t.amountPaise : t.amountPaise,
+                    formatMoney(
+                      t.type == TxnType.debit ? -t.amountMinor : t.amountMinor,
+                      t.currency,
                       sign: t.type == TxnType.credit,
                     ),
                     style: TextStyle(
@@ -272,15 +279,30 @@ class TxnRow extends ConsumerWidget {
                       fontSize: 15.sp,
                     ),
                   ),
+                  if (converted != null)
+                    Text(
+                      '≈ ${formatMoney(converted, reporting)}',
+                      style: TextStyle(fontSize: 11.sp, color: mutedGreen),
+                    ),
                   SizedBox(height: 4.h),
                   Pill(
-                    isTransfer ? 'Excluded' : label,
-                    bg: isTransfer
+                    t.currencyUnconfirmed
+                        ? 'Confirm currency'
+                        : isTransfer
+                        ? 'Excluded'
+                        : label,
+                    bg: t.currencyUnconfirmed
+                        ? sunshine
+                        : isTransfer
                         ? scheme.outline
                         : t.type == TxnType.credit
                         ? tealTint
                         : redTint,
-                    fg: isTransfer ? mutedGreen : color,
+                    fg: t.currencyUnconfirmed
+                        ? forest
+                        : isTransfer
+                        ? mutedGreen
+                        : color,
                   ),
                 ],
               ),
@@ -444,7 +466,9 @@ class _Hero extends StatelessWidget {
                 ),
                 SizedBox(height: 6.h),
                 Text(
-                  t == null ? '—' : formatRupees(t.netPaise, sign: true),
+                  t == null
+                      ? '—'
+                      : formatMoney(t.netMinor, t.reporting, sign: true),
                   key: Key('figure-Net'),
                   style: TextStyle(
                     color: cream,
@@ -460,6 +484,15 @@ class _Hero extends StatelessWidget {
                     fontSize: 12.sp,
                   ),
                 ),
+                if (t != null && t.isPartial)
+                  Padding(
+                    padding: EdgeInsets.only(top: 4.h),
+                    child: Text(
+                      key: Key('partial-note'),
+                      _partialNote(t),
+                      style: TextStyle(color: sunshine, fontSize: 12.sp),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -473,7 +506,8 @@ class _Hero extends StatelessWidget {
                   child: _StatCard(
                     label: 'Credited',
                     title: 'Total Credited',
-                    paise: t?.creditedPaise ?? 0,
+                    minor: t?.creditedMinor ?? 0,
+                    currency: t?.reporting ?? kDefaultCurrency,
                     bg: sunshine,
                     fg: forest,
                     icon: Icons.south_west,
@@ -484,7 +518,8 @@ class _Hero extends StatelessWidget {
                   child: _StatCard(
                     label: 'Spent',
                     title: 'Total Spent',
-                    paise: t?.spentPaise ?? 0,
+                    minor: t?.spentMinor ?? 0,
+                    currency: t?.reporting ?? kDefaultCurrency,
                     bg: cream,
                     fg: inkColor,
                     icon: Icons.north_east,
@@ -537,7 +572,8 @@ class _StatCard extends StatelessWidget {
   const _StatCard({
     required this.label,
     required this.title,
-    required this.paise,
+    required this.minor,
+    required this.currency,
     required this.bg,
     required this.fg,
     required this.icon,
@@ -545,7 +581,8 @@ class _StatCard extends StatelessWidget {
   });
   final String label;
   final String title;
-  final int paise;
+  final int minor;
+  final String currency;
   final Color bg;
   final Color fg;
   final IconData icon;
@@ -593,7 +630,7 @@ class _StatCard extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              formatRupees(paise),
+              formatMoney(minor, currency),
               key: Key('figure-$label'),
               style: TextStyle(
                 color: fg,
@@ -620,7 +657,9 @@ class _AccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final inP = totals?.inPaise ?? 0, outP = totals?.outPaise ?? 0;
+    final currencies = totals == null || totals!.byCurrency.isEmpty
+        ? [account.currency]
+        : totals!.currencies(first: account.currency);
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     return Container(
@@ -665,20 +704,30 @@ class _AccountCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: 14.h),
-          Row(
-            children: [
-              Expanded(
-                child: _Flow(label: 'In', paise: inP, color: Color(0xFF15803D)),
+          for (final c in currencies)
+            Padding(
+              padding: EdgeInsets.only(bottom: 6.h),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _Flow(
+                      label: 'In',
+                      minor: totals?.of(c).inMinor ?? 0,
+                      currency: c,
+                      color: Color(0xFF15803D),
+                    ),
+                  ),
+                  Expanded(
+                    child: _Flow(
+                      label: 'Out',
+                      minor: totals?.of(c).outMinor ?? 0,
+                      currency: c,
+                      color: Color(0xFFC2352B),
+                    ),
+                  ),
+                ],
               ),
-              Expanded(
-                child: _Flow(
-                  label: 'Out',
-                  paise: outP,
-                  color: Color(0xFFC2352B),
-                ),
-              ),
-            ],
-          ),
+            ),
         ],
       ),
     );
@@ -686,9 +735,15 @@ class _AccountCard extends StatelessWidget {
 }
 
 class _Flow extends StatelessWidget {
-  const _Flow({required this.label, required this.paise, required this.color});
+  const _Flow({
+    required this.label,
+    required this.minor,
+    required this.currency,
+    required this.color,
+  });
   final String label;
-  final int paise;
+  final int minor;
+  final String currency;
   final Color color;
   @override
   Widget build(BuildContext context) => Column(
@@ -703,7 +758,7 @@ class _Flow extends StatelessWidget {
         ),
       ),
       Text(
-        formatRupees(paise),
+        formatMoney(minor, currency),
         style: TextStyle(
           color: color,
           fontWeight: FontWeight.w800,
@@ -712,4 +767,17 @@ class _Flow extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// Explains what the consolidated figures leave out.
+String _partialNote(MonthlyTotals t) {
+  final parts = <String>[];
+  if (t.unconverted.isNotEmpty) {
+    final codes = (t.unconverted.keys.toList()..sort()).join(', ');
+    parts.add('no exchange rate for $codes');
+  }
+  if (t.unconfirmed > 0) {
+    parts.add('${t.unconfirmed} with unconfirmed currency');
+  }
+  return 'Excludes transactions with ${parts.join(' and ')}';
 }

@@ -43,7 +43,7 @@ void main() {
       Txn(
         accountId: a.id,
         type: TxnType.debit,
-        amountPaise: 100,
+        amountMinor: 100,
         date: now,
         source: TxnSource.manual,
       ),
@@ -53,7 +53,7 @@ void main() {
         accountId: b.id,
         toAccountId: a.id,
         type: TxnType.transfer,
-        amountPaise: 200,
+        amountMinor: 200,
         date: now,
         source: TxnSource.manual,
       ),
@@ -76,13 +76,13 @@ void main() {
   });
 
   test('rupee formatting and parsing', () {
-    expect(formatRupees(12345678), '₹1,23,456.78');
-    expect(formatRupees(25000), '₹250');
-    expect(formatRupees(-5050), '-₹50.50');
-    expect(formatRupees(100, sign: true), '+₹1');
-    expect(parseRupeesToPaise('1,250.5'), 125050);
-    expect(parseRupeesToPaise('abc'), isNull);
-    expect(parseRupeesToPaise('10.123'), isNull);
+    expect(formatMoney(12345678, 'INR'), '₹1,23,456.78');
+    expect(formatMoney(25000, 'INR'), '₹250');
+    expect(formatMoney(-5050, 'INR'), '-₹50.50');
+    expect(formatMoney(100, 'INR', sign: true), '+₹1');
+    expect(parseMoneyInput('1,250.5', 'INR'), 125050);
+    expect(parseMoneyInput('abc', 'INR'), isNull);
+    expect(parseMoneyInput('10.123', 'INR'), isNull);
   });
 
   test('insights count only debits, by category and merchant', () {
@@ -90,7 +90,7 @@ void main() {
     Txn t(TxnType ty, int p, DateTime d, {Category? c, String? mer}) => Txn(
       accountId: 0,
       type: ty,
-      amountPaise: p,
+      amountMinor: p,
       date: d,
       category: c ?? Category.uncategorised,
       merchant: mer,

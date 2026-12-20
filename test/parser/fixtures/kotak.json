@@ -4,10 +4,10 @@
   "cases": [
     {"id": "kotak-upi-sent", "sender": "VM-KOTAKB-S",
      "body": "Sent Rs.300.00 from Kotak Bank AC X1234 to fakeperson@fakebank on 12-12-25.UPI Ref 534012345688. Not you? Call 18000000000",
-     "expected": {"amountPaise": 30000, "type": "debit", "last4": "1234", "merchant": "fakeperson@fakebank", "refNo": "534012345688", "availableBalancePaise": null}},
+     "expected": {"amountMinor": 30000, "type": "debit", "last4": "1234", "merchant": "fakeperson@fakebank", "refNo": "534012345688", "availableBalanceMinor": null}},
     {"id": "kotak-upi-received", "sender": "VM-KOTAKB-S",
      "body": "Received Rs.2,000.00 in your Kotak Bank AC X1234 from payer@fakebank on 12-12-25.UPI Ref 534012345689.",
-     "expected": {"amountPaise": 200000, "type": "credit", "last4": "1234", "merchant": "payer@fakebank", "refNo": "534012345689", "availableBalancePaise": null}},
+     "expected": {"amountMinor": 200000, "type": "credit", "last4": "1234", "merchant": "payer@fakebank", "refNo": "534012345689", "availableBalanceMinor": null}},
     {"id": "kotak-promo", "sender": "VM-KOTAKB-P",
      "body": "Dear Customer, you are pre-approved for a Kotak personal loan up to Rs.3,00,000. Apply now.", "expected": null}
   ]

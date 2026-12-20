@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/app_database.dart';
+import '../data/conversion_service.dart';
 import '../data/drift_repositories.dart';
 import '../data/ingestion_pipeline.dart';
 import '../data/settings_repository.dart';
 import '../domain/allowlists.dart';
+import '../domain/currency.dart';
+import '../domain/exchange.dart';
 import '../domain/models.dart';
 import '../domain/totals.dart';
 import '../platform/queue_api.g.dart';
@@ -27,6 +30,18 @@ final settingsRepoProvider = Provider(
   (ref) => SettingsRepository(ref.watch(databaseProvider)),
 );
 
+final exchangeRateRepoProvider = Provider(
+  (ref) => DriftExchangeRateRepository(ref.watch(databaseProvider)),
+);
+final conversionServiceProvider = Provider(
+  (ref) => ConversionService(ref.watch(databaseProvider)),
+);
+
+/// Manually entered exchange rates, newest first.
+final exchangeRatesProvider = StreamProvider<List<ExchangeRate>>(
+  (ref) => ref.watch(exchangeRateRepoProvider).watch(),
+);
+
 /// Real accounts only (the synthetic Other account is not included).
 final accountsProvider = StreamProvider<List<Account>>(
   (ref) => ref.watch(accountRepoProvider).watch(),
@@ -34,6 +49,12 @@ final accountsProvider = StreamProvider<List<Account>>(
 
 final settingsProvider = StreamProvider<Settings>(
   (ref) => ref.watch(settingsRepoProvider).watch(),
+);
+
+/// The preferred currency that consolidated figures are shown in.
+final reportingCurrencyProvider = Provider<String>(
+  (ref) =>
+      ref.watch(settingsProvider).value?.reportingCurrency ?? kDefaultCurrency,
 );
 
 /// Pushes the gate configuration to Kotlin whenever settings change.
@@ -87,6 +108,7 @@ final monthTotalsProvider = Provider<MonthlyTotals?>((ref) {
     year: m.year,
     month: m.month,
     accounts: accounts,
+    reporting: ref.watch(reportingCurrencyProvider),
   );
 });
 
