@@ -22,7 +22,8 @@ This is a single Flutter project at the repository root, with one `pubspec.yaml`
 
 ```
 lib/
-  parser/     SMS / notification text -> transaction (pure Dart, integer paise)
+  parser/     SMS / notification text -> transaction (pure Dart, integer minor units)
+  statement/  bank statement PDF -> rows, layout parsing, idempotent import
   domain/     models, capture gates, account mapping, de-duplication,
                 transfer detection, categories, totals, ingestion service
   data/       Drift database, repositories, settings, native-queue importer
@@ -48,7 +49,7 @@ test/         parser/, domain/, data/ and app tests
 4. Kotlin never opens the Drift file.
 
 Capture points, identical in every build: a notification listener
-(allow-listed payment, bank and SMS apps), an SMS receiver (`RECEIVE_SMS`) and
+(allow-listed payment and bank apps; messaging apps are not a source), an SMS receiver (`RECEIVE_SMS`) and
 a user-triggered backfill of the last three months of SMS (`READ_SMS`). The
 `store` and `full` flavours share all code, the manifest and every capability;
 they differ only in packaging (application ID, version name, signing key).
@@ -63,7 +64,42 @@ Onboarding with explicit capture disclosures, account management (only the
 last 4 digits are kept), a month dashboard with per-account cards, a filterable
 transaction list with edit, delete and manual add, insights (categories,
 six-month trend, top merchants), settings (capture status, notification-app
-and sender allow-lists, app lock, SMS backfill).
+and sender allow-lists, app lock, SMS backfill, preferred currency, manual
+exchange rates, statement import).
+
+### Currencies
+
+Every transaction keeps its original amount and ISO 4217 currency; INR is the
+default. Foreign amounts are recognised only from ISO codes and unambiguous
+symbols. An ambiguous symbol such as `$` is never guessed: the transaction is
+kept with an unknown currency and you are asked to confirm it. Totals and
+insights are shown in one preferred currency. Conversion uses exchange rates
+you type in yourself (no rate is ever looked up online and the app has no
+network permission); the converted amount is stored per transaction and does
+not change when later rates are added. Transactions without a usable rate are
+reported as unconverted and left out of totals.
+
+### Statement import (PDF)
+
+Settings > Statements > Import bank statement. The PDF is chosen through the
+system document picker, read into memory, parsed on the device and never
+written to disk or uploaded. You see a preview (period, counts, whether
+opening balance + credits - debits equals the closing balance, the difference
+shown as-is) and nothing is stored until you press Import.
+
+- Re-importing a statement adds nothing. Rows that match a captured SMS or
+  notification are merged into it (verified, missing fields filled, your edits
+  kept). Rows matching a transaction you added by hand are flagged as possible
+  duplicates and skipped unless you tick them. Suggested transfers between your
+  own accounts are off until you opt in.
+- Password-protected PDFs ask for the password, which is kept in memory only.
+- Scanned (image-only) PDFs are detected and reported as unsupported; there is
+  no OCR.
+- If the statement does not state its currency you must confirm it.
+- Layouts for HDFC, ICICI, SBI, Axis and Kotak exist, but they are built and
+  tested against **synthetic** fixtures only. They have not been validated on
+  real statements, so a given statement may be rejected or misread; always
+  check the preview's reconciliation line.
 
 ## Verification status
 
@@ -110,7 +146,6 @@ debug build accepts an injected test message (the gates still apply).
 Requires Flutter (stable) with the Android SDK.
 
 ```bash
-cd app
 flutter pub get
 dart format --set-exit-if-changed .
 flutter analyze

@@ -8,7 +8,7 @@ import 'package:arthiq/parser/bank_sms_parser.dart';
 
 final txn = parse('Rs.250.00 debited from a/c **1234 on 12-12-25 to VPA shop@fakebank '
     '(UPI Ref No 534012345679)');
-// ParsedTxn: debit, amountPaise 25000, last4 '1234', merchant 'shop@fakebank', refNo '534012345679'
+// ParsedTxn: debit, amountMinor 25000, currency 'INR', last4 '1234', merchant 'shop@fakebank', refNo '534012345679'
 ```
 
 `ParsedTxn? parse(String body, {String? sender})` returns `null` for anything
@@ -20,12 +20,14 @@ pre-approvals, due reminders, statements, failed or declined payments, future
 
 | Field | Notes |
 |---|---|
-| `amountPaise` | Integer paise. Money is never a `double`. |
+| `amountMinor` | Integer minor units (paise for INR). Money is never a `double`. |
+| `currency` | ISO 4217 code; `INR` by default, `XXX` when a symbol is ambiguous. |
+| `currencyUncertain` | True when the currency was not stated unambiguously and must be confirmed. |
 | `type` | `credit` or `debit`. Transfers are detected by the app, not here. |
 | `last4` | Trailing account digits as shown (3 or 4 digits); a full account number is ignored. |
 | `merchant` | VPA, payee/payer name or purchase location. |
 | `refNo` | UPI ref / RRN / bank ref. |
-| `availableBalancePaise` | When the message reports a balance. |
+| `availableBalanceMinor` | When the message reports a balance. |
 | `confidence` | Heuristic 0–1 from how many fields were found. |
 
 The original message body is never retained, and `ParsedTxn.toString()` omits
@@ -37,7 +39,7 @@ merchant and reference.
   not verified against current real bank wording. Names, numbers and VPAs in
   fixtures are fake.
 - `sender` is accepted but currently unused by the parser.
-- Only INR amounts (`Rs`, `INR`, `₹`) are understood.
+- INR is the default (`Rs`, `INR`, `₹`). Other currencies are recognised only from ISO codes and unambiguous symbols; an ambiguous symbol such as `$` is never guessed.
 - Credit-card bill messages and multi-transaction messages are not modelled.
 - Sender allowlists and the transaction content gate are *not* in this package;
   they belong to the app.
