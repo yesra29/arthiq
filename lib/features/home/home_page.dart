@@ -16,11 +16,13 @@ import '../transactions/txn_detail_page.dart';
 import '../transactions/txn_editor.dart';
 import 'month_header.dart';
 
-String _greeting() {
-  final h = DateTime.now().hour;
-  if (h < 12) return 'Good morning';
-  if (h < 17) return 'Good afternoon';
-  return 'Good evening';
+/// Greeting for the phone's local time.
+String greetingFor(DateTime now) {
+  final h = now.hour;
+  if (h >= 5 && h < 12) return 'Good morning';
+  if (h >= 12 && h < 17) return 'Good afternoon';
+  if (h >= 17 && h < 21) return 'Good evening';
+  return 'Good night';
 }
 
 class HomePage extends ConsumerWidget {
@@ -393,18 +395,11 @@ class _Hero extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _greeting(),
-                            style: TextStyle(
-                              color: cream.withValues(alpha: 0.7),
-                              fontSize: 12.sp,
-                            ),
-                          ),
-                          Text(
-                            'Arthiq',
+                            greetingFor(DateTime.now()),
                             style: TextStyle(
                               color: cream,
                               fontWeight: FontWeight.w800,
-                              fontSize: 18.sp,
+                              fontSize: 20.sp,
                             ),
                           ),
                         ],

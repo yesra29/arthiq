@@ -46,7 +46,7 @@ class ArthiqApp extends ConsumerWidget {
 
 /// How long the brand splash stays up at minimum. Tests set it to zero.
 final splashDurationProvider = Provider<Duration>(
-  (_) => Duration(milliseconds: 1400),
+  (_) => Duration(milliseconds: 2000),
 );
 
 /// Decides the first screen without any login: the local `onboarded` flag in

@@ -3,6 +3,7 @@ import 'package:arthiq/data/app_database.dart';
 import 'package:arthiq/data/drift_repositories.dart';
 import 'package:arthiq/data/settings_repository.dart';
 import 'package:arthiq/domain/models.dart';
+import 'package:arthiq/features/home/home_page.dart' show greetingFor;
 import 'package:arthiq/features/lock/lock_gate.dart';
 import 'package:arthiq/state/providers.dart';
 import 'package:drift/native.dart';
@@ -134,6 +135,18 @@ void main() {
     await settle(tester);
     expect(queue.smsGranted, isTrue);
     await finish(tester);
+  });
+
+  test('greeting follows the time of day', () {
+    String at(int h) => greetingFor(DateTime(2026, 1, 1, h));
+    expect(at(5), 'Good morning');
+    expect(at(11), 'Good morning');
+    expect(at(12), 'Good afternoon');
+    expect(at(16), 'Good afternoon');
+    expect(at(17), 'Good evening');
+    expect(at(20), 'Good evening');
+    expect(at(21), 'Good night');
+    expect(at(2), 'Good night');
   });
 
   testWidgets('home shows month totals from stored transactions', (
