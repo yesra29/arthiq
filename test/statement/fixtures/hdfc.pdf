@@ -1,0 +1,69 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+4 0 obj
+<< /Length 1449 >>
+stream
+BT
+/F1 10 Tf
+1 0 0 1 20 786 Tm (HDFC BANK LIMITED) Tj
+1 0 0 1 20 772 Tm (Statement of account) Tj
+1 0 0 1 20 758 Tm (Account No : 50100123451234   Currency : INR) Tj
+1 0 0 1 20 744 Tm (From : 01/12/2025 To : 31/12/2025) Tj
+1 0 0 1 20 716 Tm (Date      Narration                                     Chq./Ref.No.      Value Dt  Withdrawal Amt.     Deposit Amt.  Closing Balance) Tj
+1 0 0 1 20 702 Tm (01/12/25  UPI-SWIGGY-swiggy@ybl-HDFC0000001-5340123456  534012345671      01/12/25         1,250.00                         48,750.00) Tj
+1 0 0 1 20 688 Tm (02/12/25  NEFT CR-ACME CORP-SALARY DEC                  N345123456789     02/12/25                         85,000.00       133,750.00) Tj
+1 0 0 1 20 674 Tm (          SALARY PAYMENT) Tj
+1 0 0 1 20 660 Tm (03/12/25  ATM WDL-MUMBAI                                000000123456      03/12/25         5,000.00                        128,750.00) Tj
+1 0 0 1 20 646 Tm (05/12/25  UPI-AMAZON PAY-amazon@apl                     534012345672      05/12/25           799.50                        127,950.50) Tj
+1 0 0 1 20 632 Tm (06/12/25  POS 4111XXXXXX1234 BIGBAZAAR                  000000654321      06/12/25         2,310.25                        125,640.25) Tj
+1 0 0 1 20 618 Tm (08/12/25  IMPS-RENT-LANDLORD                            534012345673      08/12/25        20,000.00                        105,640.25) Tj
+1 0 0 1 20 604 Tm (          DEC RENT) Tj
+1 0 0 1 20 590 Tm (Page 1 of 2) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1400 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 954 >>
+stream
+BT
+/F1 10 Tf
+1 0 0 1 20 786 Tm (Date      Narration                                     Chq./Ref.No.      Value Dt  Withdrawal Amt.     Deposit Amt.  Closing Balance) Tj
+1 0 0 1 20 772 Tm (10/12/25  UPI-ZOMATO-zomato@icici                       534012345674      10/12/25           450.00                        105,190.25) Tj
+1 0 0 1 20 758 Tm (12/12/25  INT.PD 01-10-25 TO 31-12-25                   000000000000      12/12/25                            312.40       105,502.65) Tj
+1 0 0 1 20 744 Tm (15/12/25  UPI-FRIEND-friend@oksbi                       534012345675      15/12/25         1,500.00                        104,002.65) Tj
+1 0 0 1 20 730 Tm (20/12/25  UPI-REFUND-flipkart@axl                       534012345676      20/12/25                            999.00       105,001.65) Tj
+1 0 0 1 20 716 Tm (          REFUND) Tj
+1 0 0 1 20 688 Tm (Statement Summary) Tj
+1 0 0 1 20 674 Tm (Opening Balance  Debits  Credits  Closing Balance) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1400 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 6 0 R >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000189 00000 n 
+0000001690 00000 n 
+0000001817 00000 n 
+0000002822 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+2949
+%%EOF

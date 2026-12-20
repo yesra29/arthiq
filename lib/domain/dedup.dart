@@ -58,7 +58,28 @@ class TxnMatcher {
     if (!currenciesCompatible(existing.currency, incoming.currency)) {
       return false;
     }
-    if (existing.date.difference(incoming.date).abs() > window) return false;
+    // A statement row carries only a date, so it matches a capture made on
+    // the same or an adjacent day; captures compare within minutes.
+    final statementInvolved =
+        existing.source == TxnSource.statement ||
+        incoming.source == TxnSource.statement;
+    if (statementInvolved) {
+      if (existing.source == incoming.source) return false;
+      final days =
+          DateTime(existing.date.year, existing.date.month, existing.date.day)
+              .difference(
+                DateTime(
+                  incoming.date.year,
+                  incoming.date.month,
+                  incoming.date.day,
+                ),
+              )
+              .inDays
+              .abs();
+      if (days > 1) return false;
+    } else if (existing.date.difference(incoming.date).abs() > window) {
+      return false;
+    }
 
     final int legAccount;
     if (existing.type == TxnType.transfer) {

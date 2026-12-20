@@ -72,6 +72,41 @@ class QueueHost(private val ctx: Context) : QueueHostApi {
         }
     }
 
+    override suspend fun pickStatementPdf(maxBytes: Long): PickedPdf? {
+        val activity = MainActivity.current ?: return null
+        val uri = suspendCancellableCoroutine<android.net.Uri?> { cont ->
+            MainActivity.pendingPick = { u -> if (cont.isActive) cont.resume(u) }
+            cont.invokeOnCancellation { MainActivity.pendingPick = null }
+            @Suppress("DEPRECATION")
+            activity.startActivityForResult(
+                Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/pdf"
+                },
+                MainActivity.PICK_PDF,
+            )
+        } ?: return null
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                ctx.contentResolver.openInputStream(uri)?.use { input ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buf = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > maxBytes) return@use PickedPdf(error = "too_large")
+                        out.write(buf, 0, n)
+                    }
+                    PickedPdf(bytes = out.toByteArray())
+                } ?: PickedPdf(error = "read_failed")
+            } catch (e: Exception) {
+                PickedPdf(error = "read_failed")
+            }
+        }
+    }
+
     override suspend fun backfillSms(sinceMs: Long): Long {
         if (!SmsFeatures.available) return 0L
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {

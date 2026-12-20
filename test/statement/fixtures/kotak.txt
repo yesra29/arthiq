@@ -1,0 +1,23 @@
+Kotak Mahindra Bank
+Account Statement
+Account No. 1234567891234
+
+Date         Narration                                     Chq/Ref No.        Withdrawal(Dr)/ Deposit(Cr)           Balance
+01-Dec-2025  UPI-SWIGGY-swiggy@ybl-HDFC0000001-5340123456  534012345671                      1,250.00(Dr)     48,750.00(Cr)
+02-Dec-2025  NEFT CR-ACME CORP-SALARY DEC                  N345123456789                    85,000.00(Cr)    133,750.00(Cr)
+             SALARY PAYMENT
+03-Dec-2025  ATM WDL-MUMBAI                                000000123456                      5,000.00(Dr)    128,750.00(Cr)
+05-Dec-2025  UPI-AMAZON PAY-amazon@apl                     534012345672                        799.50(Dr)    127,950.50(Cr)
+06-Dec-2025  POS 4111XXXXXX1234 BIGBAZAAR                  000000654321                      2,310.25(Dr)    125,640.25(Cr)
+08-Dec-2025  IMPS-RENT-LANDLORD                            534012345673                     20,000.00(Dr)    105,640.25(Cr)
+             DEC RENT
+Page 1 of 2
+Date         Narration                                     Chq/Ref No.        Withdrawal(Dr)/ Deposit(Cr)           Balance
+10-Dec-2025  UPI-ZOMATO-zomato@icici                       534012345674                        450.00(Dr)    105,190.25(Cr)
+12-Dec-2025  INT.PD 01-10-25 TO 31-12-25                   000000000000                        312.40(Cr)    105,502.65(Cr)
+15-Dec-2025  UPI-FRIEND-friend@oksbi                       534012345675                      1,500.00(Dr)    104,002.65(Cr)
+20-Dec-2025  UPI-REFUND-flipkart@axl                       534012345676                        999.00(Cr)    105,001.65(Cr)
+             REFUND
+
+Statement Summary
+Opening Balance  Debits  Credits  Closing Balance

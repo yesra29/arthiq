@@ -139,8 +139,24 @@ class IngestionService {
       incoming.date.add(_lookup),
     );
 
+    // Statement rows are dated to the day, so they are looked up by day.
+    final dayStart = DateTime(
+      incoming.date.year,
+      incoming.date.month,
+      incoming.date.day,
+    );
+    final statementRows =
+        (await _txns.between(
+          dayStart.subtract(const Duration(days: 1)),
+          dayStart.add(const Duration(days: 2)),
+        )).where(
+          (t) =>
+              t.source == TxnSource.statement &&
+              !nearby.any((n) => n.id == t.id),
+        );
+
     // 1. Same payment already captured from another source?
-    for (final existing in nearby) {
+    for (final existing in [...nearby, ...statementRows]) {
       final existingOrigin = await _originOf(existing);
       if (!TxnMatcher.isDuplicate(
         existing: existing,

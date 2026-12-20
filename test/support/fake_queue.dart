@@ -10,6 +10,10 @@ class FakeQueue extends QueueHostApi {
   bool smsGranted = false;
   int notificationSettingsOpened = 0;
 
+  /// What the document picker returns; null means the user cancelled.
+  PickedPdf? pickResult;
+  int picks = 0;
+
   /// Packages that count as installed; null means all of them.
   Set<String>? installed;
 
@@ -53,6 +57,12 @@ class FakeQueue extends QueueHostApi {
   @override
   Future<void> openNotificationAccessSettings() async =>
       notificationSettingsOpened++;
+
+  @override
+  Future<PickedPdf?> pickStatementPdf(int maxBytes) async {
+    picks++;
+    return pickResult;
+  }
 
   @override
   Future<List<String>> installedPackages(List<String> packageNames) async =>

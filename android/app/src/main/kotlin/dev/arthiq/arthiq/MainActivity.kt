@@ -1,6 +1,9 @@
 package dev.arthiq.arthiq
 
+import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -37,7 +40,19 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == PICK_PDF) {
+            val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
+            pendingPick?.invoke(uri)
+            pendingPick = null
+        }
+    }
+
     companion object {
+        const val PICK_PDF = 7002
+        @Volatile var pendingPick: ((Uri?) -> Unit)? = null
         const val SMS_REQUEST = 7001
         @Volatile var current: MainActivity? = null
         @Volatile var pendingPermission: ((Boolean) -> Unit)? = null

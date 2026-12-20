@@ -71,6 +71,15 @@ class CaptureStatus {
   int pending;
 }
 
+/// A PDF chosen with the system file picker, held in memory only.
+class PickedPdf {
+  PickedPdf({this.bytes, this.error});
+  Uint8List? bytes;
+
+  /// `too_large` or `read_failed` when [bytes] is null.
+  String? error;
+}
+
 @HostApi()
 abstract class QueueHostApi {
   /// Oldest-first batch of queued captures. Does not remove them.
@@ -102,6 +111,13 @@ abstract class QueueHostApi {
   /// `full` flavour only. Asks for RECEIVE_SMS/READ_SMS; true when granted.
   @async
   bool requestSmsPermission();
+
+  /// Opens the system document picker for a PDF (no storage permission needed)
+  /// and returns its bytes, or null when the user cancels. The file is read
+  /// into memory, never copied to app storage. Larger than [maxBytes] gives
+  /// `error: too_large`.
+  @async
+  PickedPdf? pickStatementPdf(int maxBytes);
 
   /// `full` flavour only. Reads SMS from [sinceMs], applies the same gates,
   /// queues what passes and returns how many were queued.

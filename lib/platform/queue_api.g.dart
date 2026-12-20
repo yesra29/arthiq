@@ -366,6 +366,53 @@ class CaptureStatus {
   }
 }
 
+/// A PDF chosen with the system file picker, held in memory only.
+class PickedPdf {
+  PickedPdf({this.bytes, this.error});
+
+  Uint8List? bytes;
+
+  /// `too_large` or `read_failed` when [bytes] is null.
+  String? error;
+
+  List<Object?> _toList() {
+    return <Object?>[bytes, error];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static PickedPdf decode(Object result) {
+    result as List<Object?>;
+    return PickedPdf(
+      bytes: result[0] as Uint8List?,
+      error: result[1] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PickedPdf || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(bytes, other.bytes) && _deepEquals(error, other.error);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'PickedPdf(bytes: $bytes, error: $error)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -385,6 +432,9 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is CaptureStatus) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
+    } else if (value is PickedPdf) {
+      buffer.putUint8(133);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -401,6 +451,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return GateConfigMessage.decode(readValue(buffer)!);
       case 132:
         return CaptureStatus.decode(readValue(buffer)!);
+      case 133:
+        return PickedPdf.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -616,6 +668,30 @@ class QueueHostApi {
       isNullValid: false,
     );
     return pigeonVar_replyValue! as bool;
+  }
+
+  /// Opens the system document picker for a PDF (no storage permission needed)
+  /// and returns its bytes, or null when the user cancels. The file is read
+  /// into memory, never copied to app storage. Larger than [maxBytes] gives
+  /// `error: too_large`.
+  Future<PickedPdf?> pickStatementPdf(int maxBytes) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.arthiq.QueueHostApi.pickStatementPdf$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[maxBytes],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as PickedPdf?;
   }
 
   /// `full` flavour only. Reads SMS from [sinceMs], applies the same gates,

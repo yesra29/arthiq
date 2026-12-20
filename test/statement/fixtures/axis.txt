@@ -1,0 +1,23 @@
+AXIS BANK
+Statement of Axis Account No :  919010012341234 for the period
+Rs. amounts
+
+Tran Date   Chq No        Particulars                                            Debit          Credit         Balance  Init. Br.
+01-12-2025  534012345671  UPI-SWIGGY-swiggy@ybl-HDFC0000001-5340123456        1,250.00                       48,750.00
+02-12-2025  N345123456789  NEFT CR-ACME CORP-SALARY DEC                                       85,000.00      133,750.00
+                          SALARY PAYMENT
+03-12-2025  000000123456  ATM WDL-MUMBAI                                      5,000.00                      128,750.00
+05-12-2025  534012345672  UPI-AMAZON PAY-amazon@apl                             799.50                      127,950.50
+06-12-2025  000000654321  POS 4111XXXXXX1234 BIGBAZAAR                        2,310.25                      125,640.25
+08-12-2025  534012345673  IMPS-RENT-LANDLORD                                 20,000.00                      105,640.25
+                          DEC RENT
+Page 1 of 2
+Tran Date   Chq No        Particulars                                            Debit          Credit         Balance  Init. Br.
+10-12-2025  534012345674  UPI-ZOMATO-zomato@icici                               450.00                      105,190.25
+12-12-2025  000000000000  INT.PD 01-10-25 TO 31-12-25                                           312.40      105,502.65
+15-12-2025  534012345675  UPI-FRIEND-friend@oksbi                             1,500.00                      104,002.65
+20-12-2025  534012345676  UPI-REFUND-flipkart@axl                                               999.00      105,001.65
+                          REFUND
+
+Statement Summary
+Opening Balance  Debits  Credits  Closing Balance

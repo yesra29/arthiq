@@ -414,6 +414,52 @@ data class CaptureStatus (
     return "CaptureStatus(notificationAccessEnabled=$notificationAccessEnabled, smsCaptureAvailable=$smsCaptureAvailable, smsPermissionGranted=$smsPermissionGranted, pending=$pending)"
   }
 }
+
+/**
+ * A PDF chosen with the system file picker, held in memory only.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class PickedPdf (
+  val bytes: ByteArray? = null,
+  /** `too_large` or `read_failed` when [bytes] is null. */
+  val error: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PickedPdf {
+      val bytes = pigeonVar_list[0] as ByteArray?
+      val error = pigeonVar_list[1] as String?
+      return PickedPdf(bytes, error)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      bytes,
+      error,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PickedPdf
+    return QueueApiPigeonUtils.deepEquals(this.bytes, other.bytes) && QueueApiPigeonUtils.deepEquals(this.error, other.error)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + QueueApiPigeonUtils.deepHash(this.bytes)
+    result = 31 * result + QueueApiPigeonUtils.deepHash(this.error)
+    return result
+  }
+  override fun toString(): String {
+    return "PickedPdf(bytes=${bytes?.contentToString()}, error=$error)"
+  }
+}
 private open class QueueApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -437,6 +483,11 @@ private open class QueueApiPigeonCodec : StandardMessageCodec() {
           CaptureStatus.fromList(it)
         }
       }
+      133.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          PickedPdf.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -456,6 +507,10 @@ private open class QueueApiPigeonCodec : StandardMessageCodec() {
       }
       is CaptureStatus -> {
         stream.write(132)
+        writeValue(stream, value.toList())
+      }
+      is PickedPdf -> {
+        stream.write(133)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -487,6 +542,13 @@ interface QueueHostApi {
   fun installedPackages(packageNames: List<String>): List<String>
   /** `full` flavour only. Asks for RECEIVE_SMS/READ_SMS; true when granted. */
   suspend fun requestSmsPermission(): Boolean
+  /**
+   * Opens the system document picker for a PDF (no storage permission needed)
+   * and returns its bytes, or null when the user cancels. The file is read
+   * into memory, never copied to app storage. Larger than [maxBytes] gives
+   * `error: too_large`.
+   */
+  suspend fun pickStatementPdf(maxBytes: Long): PickedPdf?
   /**
    * `full` flavour only. Reads SMS from [sinceMs], applies the same gates,
    * queues what passes and returns how many were queued.
@@ -659,6 +721,25 @@ interface QueueHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.requestSmsPermission())
+              } catch (exception: Throwable) {
+                QueueApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.arthiq.QueueHostApi.pickStatementPdf$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val maxBytesArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.pickStatementPdf(maxBytesArg))
               } catch (exception: Throwable) {
                 QueueApiPigeonUtils.wrapError(exception)
               }
