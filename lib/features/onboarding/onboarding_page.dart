@@ -85,7 +85,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       SizedBox(height: 20.h),
       Center(
         child: Text(
-          'arthiq',
+          'Arthiq',
           style: Theme.of(context).textTheme.displaySmall
               ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1),
         ),

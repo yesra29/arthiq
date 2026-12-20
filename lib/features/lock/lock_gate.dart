@@ -110,7 +110,7 @@ class _LockGateState extends ConsumerState<LockGate>
               ArthiqLogo(size: 96.r),
               SizedBox(height: 16.h),
               Text(
-                'arthiq',
+                'Arthiq',
                 style: TextStyle(
                   color: cream,
                   fontSize: 32.sp,

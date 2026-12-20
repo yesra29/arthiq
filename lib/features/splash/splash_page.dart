@@ -58,7 +58,7 @@ class _SplashPageState extends State<SplashPage>
                 child: Transform.translate(
                   offset: Offset(0, 14 * (1 - _word.value)),
                   child: const Text(
-                    'arthiq',
+                    'Arthiq',
                     style: TextStyle(
                       color: forest,
                       fontSize: 34,
