@@ -81,10 +81,13 @@ android {
     productFlavors.getByName("full").signingConfig = signingConfigs.findByName("personal")
 }
 
+// Only release builds need keys; debug runs (flutter run) must work without them.
+val wantsRelease = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
+
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         val signingName = if (variant.flavorName == "full") "personal" else "play"
-        if (signingName !in registeredSigning) {
+        if (wantsRelease && signingName !in registeredSigning) {
             throw GradleException(
                 "Release signing for '${variant.flavorName}' needs android/key.properties " +
                     "with $signingName.storeFile, $signingName.storePassword, " +
