@@ -12,6 +12,7 @@ import '../accounts/account_form.dart';
 import '../consent/capture_disclosure.dart';
 import '../currency/currency_picker.dart';
 import '../currency/exchange_rates_page.dart';
+import '../statement/statement_import_page.dart';
 import '../lock/lock_gate.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -125,6 +126,21 @@ class SettingsPage extends ConsumerWidget {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute<void>(builder: (_) => ExchangeRatesPage()),
+              ),
+            ),
+          ]),
+          SectionTitle('Statements'),
+          _Group([
+            ListTile(
+              key: Key('import-statement'),
+              leading: Icon(Icons.upload_file),
+              title: Text('Import bank statement (PDF)'),
+              subtitle: Text(
+                'Read on this device. Nothing is uploaded or kept.',
+              ),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => StatementImportPage()),
               ),
             ),
           ]),

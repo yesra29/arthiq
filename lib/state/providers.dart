@@ -11,6 +11,8 @@ import '../domain/exchange.dart';
 import '../domain/models.dart';
 import '../domain/totals.dart';
 import '../platform/queue_api.g.dart';
+import '../statement/import_service.dart';
+import '../statement/pdf_reader.dart';
 
 /// Overridden in `main` (and in tests) with the real database / queue.
 final databaseProvider = Provider<AppDatabase>(
@@ -18,6 +20,18 @@ final databaseProvider = Provider<AppDatabase>(
 );
 final queueApiProvider = Provider<QueueHostApi>(
   (ref) => throw UnimplementedError('queueApiProvider must be overridden'),
+);
+
+/// Reads statement PDFs in memory. Overridden with a fake in widget tests.
+final statementReaderProvider = Provider<StatementTextReader>(
+  (ref) => PdfrxStatementReader(),
+);
+final statementImportServiceProvider = Provider(
+  (ref) => StatementImportService(
+    txns: ref.watch(txnRepoProvider),
+    imported: DriftImportedRowRepository(ref.watch(databaseProvider)),
+    unitOfWork: DriftUnitOfWork(ref.watch(databaseProvider)),
+  ),
 );
 
 final accountRepoProvider = Provider(
