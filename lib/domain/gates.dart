@@ -35,23 +35,14 @@ class CaptureGates {
         : GateDecision.rejectedContent;
   }
 
-  /// Notifications. SMS apps are validated by the original SMS header carried
-  /// in [title]; payment and bank apps by package name only (no DLT header).
+  /// Notifications from approved payment and bank apps, validated by package
+  /// name and content (there is no DLT header).
   GateDecision checkNotification({
     required String packageName,
-    String? title,
     required String body,
   }) {
     final app = apps.find(packageName);
     if (app == null || !app.enabled) return GateDecision.rejectedPackage;
-    if (app.kind == NotificationAppKind.sms) {
-      if (title == null || !_senderOk(title)) {
-        return GateDecision.rejectedSender;
-      }
-      return passesContent(body, requireAccountOrRef: true)
-          ? GateDecision.accepted
-          : GateDecision.rejectedContent;
-    }
     return passesContent(
           body,
           requireAccountOrRef: requireAccountOrRefForPaymentApps,

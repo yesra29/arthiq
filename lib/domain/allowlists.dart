@@ -88,7 +88,9 @@ class BankDirectory {
   }
 }
 
-enum NotificationAppKind { payment, bank, sms }
+/// Messaging apps are deliberately not a kind: bank SMS is captured directly
+/// from the SMS broadcast and history, never from messaging-app notifications.
+enum NotificationAppKind { payment, bank }
 
 class NotificationApp {
   const NotificationApp({
@@ -168,16 +170,6 @@ class NotificationAppAllowlist {
       packageName: 'com.msf.kbank.mobile',
       label: 'Kotak',
       kind: NotificationAppKind.bank,
-    ),
-    NotificationApp(
-      packageName: 'com.google.android.apps.messaging',
-      label: 'Google Messages',
-      kind: NotificationAppKind.sms,
-    ),
-    NotificationApp(
-      packageName: 'com.samsung.android.messaging',
-      label: 'Samsung Messages',
-      kind: NotificationAppKind.sms,
     ),
   ]);
 

@@ -346,7 +346,6 @@ String _describe(NotificationApp app) {
   return switch (app.kind) {
     NotificationAppKind.payment => 'Payment app · reads payment notifications',
     NotificationAppKind.bank => 'Bank app · reads transaction notifications',
-    NotificationAppKind.sms => 'Messages app · reads bank SMS notifications',
   };
 }
 

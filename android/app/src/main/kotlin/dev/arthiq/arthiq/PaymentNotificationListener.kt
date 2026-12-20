@@ -24,17 +24,16 @@ class PaymentNotificationListener : NotificationListenerService() {
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val extras = n.extras
-        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         val body = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
             ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString() ?: return
 
-        val decision = CaptureGates(config).checkNotification(sbn.packageName, title, body)
+        val decision = CaptureGates(config).checkNotification(sbn.packageName, body)
         if (decision != GateDecision.ACCEPTED) return
 
         Capture.onGatedEvent(
             this,
             source = "notification",
-            sender = if (app.kind == AppKind.SMS) title else null,
+            sender = null,
             packageName = sbn.packageName,
             body = body,
             receivedAt = sbn.postTime,

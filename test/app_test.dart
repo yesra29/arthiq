@@ -261,6 +261,8 @@ void main() {
       find.byType(ListView).last,
       const Offset(0, -300),
     );
+    await tester.drag(find.byType(ListView).last, const Offset(0, -200));
+    await settle(tester);
     await tester.tap(find.text('App lock'));
     await settle(tester);
     expect(find.text('Set up a screen lock first'), findsOneWidget);
@@ -289,6 +291,8 @@ void main() {
       find.byType(ListView).last,
       const Offset(0, -300),
     );
+    await tester.drag(find.byType(ListView).last, const Offset(0, -200));
+    await settle(tester);
     await tester.tap(find.text('App lock'));
     await settle(tester);
     expect(auth.calls, 1);

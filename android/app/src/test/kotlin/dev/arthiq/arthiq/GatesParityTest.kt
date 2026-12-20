@@ -32,7 +32,6 @@ class GatesParityTest {
                 } else {
                     gates.checkNotification(
                         c.getString("package"),
-                        if (c.isNull("title")) null else c.getString("title"),
                         c.getString("body"),
                     )
                 }

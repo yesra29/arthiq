@@ -70,8 +70,6 @@
         <package android:name="com.csam.icici.bank.imobile" />
         <package android:name="com.axis.mobile" />
         <package android:name="com.msf.kbank.mobile" />
-        <package android:name="com.google.android.apps.messaging" />
-        <package android:name="com.samsung.android.messaging" />
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

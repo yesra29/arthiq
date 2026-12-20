@@ -29,6 +29,22 @@ void main() {
     expect(cfg.requireAccountOrRefForPaymentApps, isTrue);
   });
 
+  test('stored messaging-app entries are dropped on load', () async {
+    final repo = SettingsRepository(db);
+    await db
+        .into(db.appSettings)
+        .insert(
+          AppSettingsCompanion.insert(
+            key: 'apps',
+            value:
+                '[{"p":"com.google.android.apps.messaging","l":"Google Messages","k":"sms","e":true},'
+                '{"p":"com.phonepe.app","l":"PhonePe","k":"payment","e":true}]',
+          ),
+        );
+    final s = await repo.load();
+    expect(s.apps.map((a) => a.packageName), ['com.phonepe.app']);
+  });
+
   test('removing an account keeps its transactions under Other', () async {
     final accounts = DriftAccountRepository(db);
     final a = await accounts.add(

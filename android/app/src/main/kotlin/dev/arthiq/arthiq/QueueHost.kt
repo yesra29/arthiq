@@ -28,7 +28,6 @@ class QueueHost(private val ctx: Context) : QueueHostApi {
                     val kind = when (a.kind) {
                         "payment" -> AppKind.PAYMENT
                         "bank" -> AppKind.BANK
-                        "sms" -> AppKind.SMS
                         else -> return@mapNotNull null
                     }
                     NotificationApp(a.packageName, kind, a.enabled)

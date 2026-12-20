@@ -61,7 +61,6 @@ void main() {
       ),
       intake.captureNotification(
         packageName: gmessages,
-        title: 'Mom',
         body: body,
         receivedAt: t0,
       ),
@@ -72,20 +71,6 @@ void main() {
       expect(r.stored, isNull);
     }
     expect(repo.snapshot(), isEmpty);
-  });
-
-  test('SMS-app notification stores header and package', () async {
-    final r = await intake.captureNotification(
-      packageName: gmessages,
-      title: 'AX-HDFCBK-S',
-      body: body,
-      receivedAt: t0,
-    );
-    expect(r.stored, isNotNull);
-    final e = repo.snapshot().single;
-    expect(e.source, RawEventSource.notification);
-    expect(e.sender, 'AX-HDFCBK-S');
-    expect(e.packageName, gmessages);
   });
 
   test('payment-app notification stores package only', () async {

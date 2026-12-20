@@ -153,23 +153,6 @@ void main() {
     });
 
     test(
-      'raw SMS and SMS-app notification of the same SMS -> one Txn',
-      () async {
-        final env = makeEnv();
-        await env.ingest(smsEvent('AX-HDFCBK-S', hdfcDebit250, t0));
-        await env.ingest(
-          notifEvent(
-            gmessages,
-            hdfcDebit250,
-            t0 + min * 1,
-            header: 'AX-HDFCBK-S',
-          ),
-        );
-        expect(env.txns.snapshot().length, 1);
-      },
-    );
-
-    test(
       'GPay and PhonePe both reporting the same payment -> one Txn',
       () async {
         final env = makeEnv();

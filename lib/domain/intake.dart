@@ -1,4 +1,3 @@
-import 'allowlists.dart';
 import 'gates.dart';
 import 'models.dart';
 import 'repositories.dart';
@@ -54,25 +53,17 @@ class RawEventIntake {
     );
   }
 
-  /// [title] is the SMS header for SMS-app notifications.
   Future<IntakeOutcome> captureNotification({
     required String packageName,
-    String? title,
     required String body,
     required DateTime receivedAt,
   }) async {
-    final d = gates.checkNotification(
-      packageName: packageName,
-      title: title,
-      body: body,
-    );
+    final d = gates.checkNotification(packageName: packageName, body: body);
     if (d != GateDecision.accepted) return IntakeOutcome(d);
-    final isSmsApp =
-        gates.apps.find(packageName)?.kind == NotificationAppKind.sms;
     return _store(
       RawEvent(
         source: RawEventSource.notification,
-        sender: isSmsApp ? title : null,
+        sender: null,
         packageName: packageName,
         body: body,
         receivedAt: receivedAt,

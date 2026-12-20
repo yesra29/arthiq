@@ -11,7 +11,7 @@ package dev.arthiq.arthiq
 
 enum class GateDecision { ACCEPTED, REJECTED_SENDER, REJECTED_PACKAGE, REJECTED_CONTENT }
 
-enum class AppKind { PAYMENT, BANK, SMS }
+enum class AppKind { PAYMENT, BANK }
 
 data class NotificationApp(val packageName: String, val kind: AppKind, val enabled: Boolean = true)
 
@@ -61,8 +61,6 @@ data class GateConfig(
             NotificationApp("com.csam.icici.bank.imobile", AppKind.BANK),
             NotificationApp("com.axis.mobile", AppKind.BANK),
             NotificationApp("com.msf.kbank.mobile", AppKind.BANK),
-            NotificationApp("com.google.android.apps.messaging", AppKind.SMS),
-            NotificationApp("com.samsung.android.messaging", AppKind.SMS),
         )
 
         fun defaults() = GateConfig(DEFAULT_SENDERS, DEFAULT_APPS)
@@ -79,17 +77,12 @@ class CaptureGates(private val config: GateConfig) {
     }
 
     /**
-     * Notifications. SMS apps are validated by the original SMS header carried
-     * in [title]; payment and bank apps by package name only.
+     * Notifications from approved payment and bank apps, by package name and
+     * content. Messaging apps are not a source.
      */
-    fun checkNotification(packageName: String, title: String?, body: String): GateDecision {
+    fun checkNotification(packageName: String, body: String): GateDecision {
         val app = config.findApp(packageName)
         if (app == null || !app.enabled) return GateDecision.REJECTED_PACKAGE
-        if (app.kind == AppKind.SMS) {
-            if (title == null || !senderOk(title)) return GateDecision.REJECTED_SENDER
-            return if (passesContent(body, requireAccountOrRef = true)) GateDecision.ACCEPTED
-            else GateDecision.REJECTED_CONTENT
-        }
         return if (passesContent(body, requireAccountOrRef = config.requireAccountOrRefForPaymentApps))
             GateDecision.ACCEPTED else GateDecision.REJECTED_CONTENT
     }

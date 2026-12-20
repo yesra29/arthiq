@@ -169,54 +169,14 @@ void main() {
       );
     });
 
-    group('SMS-app notifications validate the original SMS header', () {
+    test('messaging apps are not a notification source', () {
       final g = gates();
-      test('bank header in title is accepted', () {
+      for (final pkg in [gmessages, 'com.samsung.android.messaging']) {
         expect(
-          g.checkNotification(
-            packageName: gmessages,
-            title: 'AX-HDFCBK-S',
-            body: goodBody,
-          ),
-          GateDecision.accepted,
+          g.checkNotification(packageName: pkg, body: goodBody),
+          GateDecision.rejectedPackage,
         );
-      });
-      test('personal number title is rejected', () {
-        expect(
-          g.checkNotification(
-            packageName: gmessages,
-            title: '9876543210',
-            body: goodBody,
-          ),
-          GateDecision.rejectedSender,
-        );
-      });
-      test('promotional header is rejected', () {
-        expect(
-          g.checkNotification(
-            packageName: gmessages,
-            title: 'AX-HDFCBK-P',
-            body: goodBody,
-          ),
-          GateDecision.rejectedSender,
-        );
-      });
-      test('missing title is rejected', () {
-        expect(
-          g.checkNotification(packageName: gmessages, body: goodBody),
-          GateDecision.rejectedSender,
-        );
-      });
-      test('bank OTP via SMS app is rejected by content', () {
-        expect(
-          g.checkNotification(
-            packageName: gmessages,
-            title: 'AX-HDFCBK-T',
-            body: 'OTP 1234 for Rs.250 debit a/c XX1234',
-          ),
-          GateDecision.rejectedContent,
-        );
-      });
+      }
     });
 
     group('account/ref requirement for payment apps', () {

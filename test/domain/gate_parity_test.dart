@@ -64,41 +64,16 @@ List<Map<String, Object?>> _corpus() {
   for (final b in bodies.toList()..sort()) {
     for (final s in senders.toList()..sort()) {
       out.add({'kind': 'sms', 'sender': s, 'body': b});
-      out.add({
-        'kind': 'notification',
-        'package': _gmsg,
-        'title': s,
-        'body': b,
-      });
+      out.add({'kind': 'notification', 'package': _gmsg, 'body': b});
     }
-    out.add({
-      'kind': 'notification',
-      'package': _gpay,
-      'title': null,
-      'body': b,
-    });
-    out.add({
-      'kind': 'notification',
-      'package': 'com.unknown.app',
-      'title': null,
-      'body': b,
-    });
+    out.add({'kind': 'notification', 'package': _gpay, 'body': b});
+    out.add({'kind': 'notification', 'package': 'com.unknown.app', 'body': b});
   }
   for (final s in senderCases) {
     out.add({'kind': 'sms', 'sender': s, 'body': good});
   }
-  out.add({
-    'kind': 'notification',
-    'package': _gmsg,
-    'title': null,
-    'body': good,
-  });
-  out.add({
-    'kind': 'notification',
-    'package': _gmsg,
-    'title': '9876543210',
-    'body': good,
-  });
+  out.add({'kind': 'notification', 'package': _gmsg, 'body': good});
+  out.add({'kind': 'notification', 'package': _gmsg, 'body': good});
   return out;
 }
 
@@ -113,7 +88,6 @@ Map<String, Object?> _expect(
       ? g.checkSms(c['sender'] as String, c['body'] as String)
       : g.checkNotification(
           packageName: c['package'] as String,
-          title: c['title'] as String?,
           body: c['body'] as String,
         );
   return {

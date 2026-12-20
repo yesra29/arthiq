@@ -83,14 +83,17 @@ class SettingsRepository {
     final d = Settings.defaults();
     List<NotificationApp> apps = d.apps;
     if (m['apps'] != null) {
+      // Messaging apps were once allowed; they are no longer a capture source,
+      // so any stored entry for them is dropped.
       apps = [
         for (final j in jsonDecode(m['apps']!) as List)
-          NotificationApp(
-            packageName: j['p'] as String,
-            label: j['l'] as String,
-            kind: NotificationAppKind.values.byName(j['k'] as String),
-            enabled: j['e'] as bool,
-          ),
+          if (j['k'] != 'sms')
+            NotificationApp(
+              packageName: j['p'] as String,
+              label: j['l'] as String,
+              kind: NotificationAppKind.values.byName(j['k'] as String),
+              enabled: j['e'] as bool,
+            ),
       ];
     }
     return Settings(
