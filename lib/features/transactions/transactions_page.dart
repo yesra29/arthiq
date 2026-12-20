@@ -1,4 +1,6 @@
+// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
@@ -36,7 +38,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   @override
   Widget build(BuildContext context) {
     final accounts = [
-      ...(ref.watch(accountsProvider).value ?? const <Account>[]),
+      ...(ref.watch(accountsProvider).value ?? <Account>[]),
       Account.other,
     ];
     final names = {
@@ -54,7 +56,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 16, 12),
+              padding: EdgeInsets.fromLTRB(20.w, 16.h, 16.w, 12.h),
               child: Row(
                 children: [
                   Expanded(
@@ -69,7 +71,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                         Text(
                           'Auto-captured & cash entries',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 12.sp,
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
@@ -79,73 +81,73 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                   FilledButton.icon(
                     onPressed: () => showTxnEditor(context, ref),
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 40),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      minimumSize: Size(0, 40),
+                      padding: EdgeInsets.symmetric(horizontal: 14.w),
                     ),
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Cash'),
+                    icon: Icon(Icons.add, size: 18.r),
+                    label: Text('Cash'),
                   ),
                 ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
               child: TextField(
                 onChanged: (v) =>
                     setState(() => _query = v.trim().toLowerCase()),
                 decoration: InputDecoration(
                   hintText: 'Search merchant, category, or note',
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: Icon(Icons.search),
                   isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                  contentPadding: EdgeInsets.symmetric(vertical: 14.h),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(999.r),
                     borderSide: BorderSide(color: scheme.outline),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(999.r),
                     borderSide: BorderSide(color: scheme.outline),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: 10.h),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
               child: Row(
                 children: [
                   InkWell(
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(999.r),
                     onTap: () => pickMonth(context, ref),
                     child: Chip(
                       backgroundColor: forest,
                       side: BorderSide.none,
                       label: Text(
                         '${monthShort(month.month)} ${month.year}',
-                        style: const TextStyle(color: cream),
+                        style: TextStyle(color: cream),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8.w),
                   _Filter<int>(
                     label: 'Account',
                     value: _account,
                     options: {for (final a in accounts) a.id: names[a.id]!},
                     onChanged: (v) => setState(() => _account = v),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8.w),
                   _Filter<TxnType>(
                     label: 'Type',
                     value: _type,
-                    options: const {
+                    options: {
                       TxnType.debit: 'Spent',
                       TxnType.credit: 'Received',
                       TxnType.transfer: 'Transfer',
                     },
                     onChanged: (v) => setState(() => _type = v),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8.w),
                   _Filter<Category>(
                     label: 'Category',
                     value: _category,
@@ -157,9 +159,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
             ),
             Expanded(
               child: txns.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => Center(child: CircularProgressIndicator()),
                 error: (_, _) =>
-                    const Center(child: Text('Could not load transactions')),
+                    Center(child: Text('Could not load transactions')),
                 data: (all) {
                   final list = all
                       .where(
@@ -178,9 +180,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                       )
                       .toList();
                   if (list.isEmpty) {
-                    return const Center(
+                    return Center(
                       child: Padding(
-                        padding: EdgeInsets.all(24),
+                        padding: EdgeInsets.all(24.w),
                         child: Text(
                           'No transactions here. They appear automatically as '
                           'payment notifications arrive.',
@@ -195,25 +197,23 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                     (groups[d] ??= []).add(t);
                   }
                   return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    padding: EdgeInsets.fromLTRB(16.w, 0.h, 16.w, 24.h),
                     children: [
                       for (final e in groups.entries) ...[
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+                          padding: EdgeInsets.fromLTRB(4.w, 18.h, 4.w, 8.h),
                           child: Row(
                             children: [
                               Expanded(
                                 child: Text(
                                   _dayLabel(e.key),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                  style: TextStyle(fontWeight: FontWeight.w800),
                                 ),
                               ),
                               Text(
                                 _dayTotal(e.value),
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 12.sp,
                                   color: scheme.onSurfaceVariant,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -281,7 +281,7 @@ class _Filter<T> extends StatelessWidget {
       ],
       child: Chip(
         label: Text(value == null ? label : options[value] ?? label),
-        avatar: const Icon(Icons.arrow_drop_down),
+        avatar: Icon(Icons.arrow_drop_down),
       ),
     );
   }

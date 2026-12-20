@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
@@ -78,7 +80,7 @@ class _AccountDialogState extends State<_AccountDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Add account'),
+      title: Text('Add account'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -86,26 +88,26 @@ class _AccountDialogState extends State<_AccountDialog> {
           children: [
             TextField(
               controller: _nickname,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Nickname',
                 hintText: 'e.g. Salary account',
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12.h),
             TextField(
               controller: _number,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Account number or last 4 digits',
                 helperText: 'Only the last 4 digits are saved',
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12.h),
             DropdownButtonFormField<String?>(
               initialValue: _bank,
-              decoration: const InputDecoration(labelText: 'Bank (optional)'),
+              decoration: InputDecoration(labelText: 'Bank (optional)'),
               items: [
-                const DropdownMenuItem(value: null, child: Text('Not sure')),
+                DropdownMenuItem(value: null, child: Text('Not sure')),
                 for (final e in bankChoices.entries)
                   DropdownMenuItem(value: e.key, child: Text(e.value)),
               ],
@@ -114,16 +116,14 @@ class _AccountDialogState extends State<_AccountDialog> {
             if (widget.offerDefaultUpi)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Default for UPI'),
-                subtitle: const Text(
-                  'Used when a UPI notification names no account',
-                ),
+                title: Text('Default for UPI'),
+                subtitle: Text('Used when a UPI notification names no account'),
                 value: _defaultUpi,
                 onChanged: (v) => setState(() => _defaultUpi = v),
               ),
             if (_error != null)
               Padding(
-                padding: const EdgeInsets.only(top: 8),
+                padding: EdgeInsets.only(top: 8.h),
                 child: Text(
                   _error!,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -135,9 +135,9 @@ class _AccountDialogState extends State<_AccountDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text('Cancel'),
         ),
-        FilledButton(onPressed: _save, child: const Text('Add')),
+        FilledButton(onPressed: _save, child: Text('Add')),
       ],
     );
   }

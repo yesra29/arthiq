@@ -1,4 +1,6 @@
+// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/allowlists.dart';
@@ -14,12 +16,12 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider).value;
-    final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
+    final accounts = ref.watch(accountsProvider).value ?? <Account>[];
     final status = ref.watch(captureStatusProvider).value;
     final installed = ref.watch(installedAppsProvider).value;
     final repo = ref.read(settingsRepoProvider);
     final api = ref.read(queueApiProvider);
-    if (settings == null) return const Scaffold();
+    if (settings == null) return Scaffold();
     final shownApps = [
       for (final a in settings.apps)
         if (installed != null && installed.contains(a.packageName)) a,
@@ -27,15 +29,15 @@ class SettingsPage extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text('Settings')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+        padding: EdgeInsets.fromLTRB(16.w, 0.h, 16.w, 32.h),
         children: [
-          const SectionTitle('Accounts & Capture'),
+          SectionTitle('Accounts & Capture'),
           _Group([
             for (final a in accounts)
               ListTile(
-                leading: const Icon(Icons.account_balance),
+                leading: Icon(Icons.account_balance),
                 title: Text(a.nickname),
                 subtitle: Text(
                   '••${a.last4}${a.isDefaultUpi ? ' · Default for UPI' : ''}',
@@ -59,7 +61,7 @@ class SettingsPage extends ConsumerWidget {
                         await r.remove(a.id);
                     }
                   },
-                  itemBuilder: (_) => const [
+                  itemBuilder: (_) => [
                     PopupMenuItem(
                       value: 'upi',
                       child: Text('Make default for UPI'),
@@ -74,7 +76,7 @@ class SettingsPage extends ConsumerWidget {
               ),
             ListTile(
               leading: Icon(Icons.add_circle_outline, color: scheme.primary),
-              title: const Text('Add account'),
+              title: Text('Add account'),
               onTap: () async {
                 final a = await showAccountForm(context);
                 if (a != null) {
@@ -83,11 +85,11 @@ class SettingsPage extends ConsumerWidget {
               },
             ),
           ]),
-          const SectionTitle('Capture sources'),
+          SectionTitle('Capture sources'),
           _Group([
             ListTile(
               leading: _StatusDot(status?.notificationAccessEnabled == true),
-              title: const Text('Notification access'),
+              title: Text('Notification access'),
               subtitle: Text(
                 status?.notificationAccessEnabled == true
                     ? 'On. Payment notifications are captured.'
@@ -98,7 +100,7 @@ class SettingsPage extends ConsumerWidget {
             if (status?.smsCaptureAvailable == true) ...[
               ListTile(
                 leading: _StatusDot(status!.smsPermissionGranted),
-                title: const Text('SMS capture'),
+                title: Text('SMS capture'),
                 subtitle: Text(
                   status.smsPermissionGranted
                       ? 'On. Only bank-sender transaction messages are kept.'
@@ -113,17 +115,15 @@ class SettingsPage extends ConsumerWidget {
               ),
               if (status.smsPermissionGranted)
                 ListTile(
-                  leading: const Icon(Icons.history),
-                  title: const Text('Import last 3 months of bank SMS'),
+                  leading: Icon(Icons.history),
+                  title: Text('Import last 3 months of bank SMS'),
                   subtitle: Text(
                     settings.backfillDone
                         ? 'Done'
                         : 'Same sender and content filters apply',
                   ),
                   onTap: () async {
-                    final since = DateTime.now().subtract(
-                      const Duration(days: 92),
-                    );
+                    final since = DateTime.now().subtract(Duration(days: 92));
                     final n = await api.backfillSms(
                       since.millisecondsSinceEpoch,
                     );
@@ -138,13 +138,13 @@ class SettingsPage extends ConsumerWidget {
                 ),
             ],
             ListTile(
-              leading: const Icon(Icons.hourglass_empty),
-              title: const Text('Waiting to process'),
+              leading: Icon(Icons.hourglass_empty),
+              title: Text('Waiting to process'),
               trailing: Text('${status?.pending ?? 0}'),
             ),
             SwitchListTile(
-              title: const Text('Strict payment-app filter'),
-              subtitle: const Text(
+              title: Text('Strict payment-app filter'),
+              subtitle: Text(
                 'Require an account number or UPI reference in payment-app '
                 'notifications. Off captures more, such as "Paid ₹250 to X".',
               ),
@@ -152,16 +152,16 @@ class SettingsPage extends ConsumerWidget {
               onChanged: repo.setRequireRef,
             ),
           ]),
-          const SectionTitle('Apps on this phone'),
+          SectionTitle('Apps on this phone'),
           _Group([
             if (installed != null && shownApps.isEmpty)
-              const ListTile(
+              ListTile(
                 title: Text('No supported payment or banking apps found'),
                 subtitle: Text('Add one below by its package name.'),
               ),
             for (final app in shownApps)
               SwitchListTile(
-                secondary: const Icon(Icons.apps),
+                secondary: Icon(Icons.apps),
                 title: Text(app.label),
                 subtitle: Text(_describe(app)),
                 value: app.enabled,
@@ -174,7 +174,7 @@ class SettingsPage extends ConsumerWidget {
               ),
             ListTile(
               leading: Icon(Icons.add_circle_outline, color: scheme.primary),
-              title: const Text('Add an app by package name'),
+              title: Text('Add an app by package name'),
               onTap: () async {
                 final pkg = await _ask(context, 'Package name', '');
                 if (pkg == null || pkg.trim().isEmpty) return;
@@ -191,17 +191,17 @@ class SettingsPage extends ConsumerWidget {
               },
             ),
           ]),
-          const SectionTitle('Bank SMS senders'),
+          SectionTitle('Bank SMS senders'),
           _Group([
             ExpansionTile(
-              shape: const Border(),
-              collapsedShape: const Border(),
-              leading: const Icon(Icons.sms_outlined),
+              shape: Border(),
+              collapsedShape: Border(),
+              leading: Icon(Icons.sms_outlined),
               title: Text('${settings.senders.length} bank senders recognised'),
-              subtitle: const Text(
+              subtitle: Text(
                 'Only messages from these sender IDs are considered',
               ),
-              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              childrenPadding: EdgeInsets.fromLTRB(16.w, 0.h, 16.w, 12.h),
               children: [
                 Align(
                   alignment: Alignment.centerLeft,
@@ -222,8 +222,8 @@ class SettingsPage extends ConsumerWidget {
             ),
             ListTile(
               leading: Icon(Icons.add_circle_outline, color: scheme.primary),
-              title: const Text('Add a sender header'),
-              subtitle: const Text('The part between the dashes, e.g. HDFCBK'),
+              title: Text('Add a sender header'),
+              subtitle: Text('The part between the dashes, e.g. HDFCBK'),
               onTap: () async {
                 final h = await _ask(context, 'Sender header', '');
                 final v = h?.trim().toUpperCase();
@@ -234,18 +234,18 @@ class SettingsPage extends ConsumerWidget {
               },
             ),
           ]),
-          const SectionTitle('Security & Appearance'),
+          SectionTitle('Security & Appearance'),
           _Group([
             SwitchListTile(
-              secondary: const Icon(Icons.lock_outline),
-              title: const Text('App lock'),
-              subtitle: const Text(
+              secondary: Icon(Icons.lock_outline),
+              title: Text('App lock'),
+              subtitle: Text(
                 'Ask for your phone\'s fingerprint, face or screen lock on open',
               ),
               value: settings.lockEnabled,
               onChanged: (on) => _toggleLock(context, ref, on),
             ),
-            const ListTile(
+            ListTile(
               leading: Icon(Icons.shield_outlined),
               title: Text('Everything stays on this phone'),
               subtitle: Text(
@@ -288,13 +288,10 @@ Future<String?> _ask(BuildContext context, String title, String initial) {
       title: Text(title),
       content: TextField(controller: c, autofocus: true),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('Cancel'),
-        ),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text('Cancel')),
         FilledButton(
           onPressed: () => Navigator.pop(ctx, c.text),
-          child: const Text('OK'),
+          child: Text('OK'),
         ),
       ],
     ),
@@ -325,18 +322,15 @@ Future<void> _toggleLock(BuildContext context, WidgetRef ref, bool on) async {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.lock_outline),
-        title: const Text('Set up a screen lock first'),
-        content: const Text(
+        icon: Icon(Icons.lock_outline),
+        title: Text('Set up a screen lock first'),
+        content: Text(
           'App lock uses your phone\'s own screen lock. Your phone has no PIN, '
           'pattern, password or fingerprint set up yet. Add one in Android '
           'Settings > Security, then turn App lock on here.',
         ),
         actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
-          ),
+          FilledButton(onPressed: () => Navigator.pop(ctx), child: Text('OK')),
         ],
       ),
     );

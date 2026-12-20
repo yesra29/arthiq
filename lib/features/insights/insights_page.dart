@@ -1,5 +1,7 @@
+// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
@@ -49,7 +51,7 @@ class InsightsPage extends ConsumerWidget {
 
     Widget body;
     if (txns == null) {
-      body = const Center(child: CircularProgressIndicator());
+      body = Center(child: CircularProgressIndicator());
     } else {
       final ins = Insights(txns, month);
       final cats = ins.categoriesSorted;
@@ -73,17 +75,17 @@ class InsightsPage extends ConsumerWidget {
       final maxV = values.fold<int>(0, (a, b) => a > b ? a : b);
 
       body = ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16.w),
         children: [
-          const SectionTitle('Spending by category'),
+          SectionTitle('Spending by category'),
           if (cats.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
+            Padding(
+              padding: EdgeInsets.all(24.w),
               child: Center(child: Text('No spending this month')),
             )
           else ...[
             SizedBox(
-              height: 180,
+              height: 180.h,
               child: PieChart(
                 PieChartData(
                   sectionsSpace: 2,
@@ -111,24 +113,24 @@ class InsightsPage extends ConsumerWidget {
                 trailing: Text(formatRupees(cats[i].value)),
               ),
           ],
-          const SizedBox(height: 16),
-          const SectionTitle('6-month spending trend'),
+          SizedBox(height: 16.h),
+          SectionTitle('6-month spending trend'),
           SizedBox(
-            height: 180,
+            height: 180.h,
             child: BarChart(
               BarChartData(
                 maxY: maxV == 0 ? 1 : maxV * 1.15,
-                gridData: const FlGridData(show: false),
+                gridData: FlGridData(show: false),
                 borderData: FlBorderData(show: false),
                 titlesData: FlTitlesData(
-                  leftTitles: const AxisTitles(),
-                  topTitles: const AxisTitles(),
-                  rightTitles: const AxisTitles(),
+                  leftTitles: AxisTitles(),
+                  topTitles: AxisTitles(),
+                  rightTitles: AxisTitles(),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
                       getTitlesWidget: (v, _) => Padding(
-                        padding: const EdgeInsets.only(top: 6),
+                        padding: EdgeInsets.only(top: 6.h),
                         child: Text(
                           monthShort(months[v.toInt()].month),
                           style: Theme.of(context).textTheme.labelSmall,
@@ -147,8 +149,8 @@ class InsightsPage extends ConsumerWidget {
                           color: i == values.length - 1
                               ? forest
                               : forest.withValues(alpha: 0.35),
-                          width: 18,
-                          borderRadius: BorderRadius.circular(4),
+                          width: 18.w,
+                          borderRadius: BorderRadius.circular(4.r),
                         ),
                       ],
                     ),
@@ -156,8 +158,8 @@ class InsightsPage extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          const SectionTitle('Top merchants'),
+          SizedBox(height: 16.h),
+          SectionTitle('Top merchants'),
           for (final m in ins.topMerchants())
             ListTile(
               dense: true,
@@ -165,19 +167,16 @@ class InsightsPage extends ConsumerWidget {
               trailing: Text(formatRupees(m.value)),
             ),
           if (ins.byMerchant.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text('Nothing yet'),
-            ),
+            Padding(padding: EdgeInsets.all(12.w), child: Text('Nothing yet')),
         ],
       );
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Insights'), toolbarHeight: 64),
+      appBar: AppBar(title: Text('Insights'), toolbarHeight: 64),
       body: Column(
         children: [
-          const MonthHeader(),
+          MonthHeader(),
           Expanded(child: body),
         ],
       ),

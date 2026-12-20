@@ -1,4 +1,6 @@
+// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
@@ -8,6 +10,8 @@ import '../../ui/category_style.dart';
 import '../../ui/format.dart';
 import '../../ui/theme.dart';
 import '../accounts/account_form.dart';
+import '../accounts/accounts_page.dart';
+import '../transactions/txn_detail_page.dart';
 import '../transactions/txn_editor.dart';
 import 'month_header.dart';
 
@@ -27,8 +31,8 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final totals = ref.watch(monthTotalsProvider);
-    final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
-    final txns = ref.watch(monthTxnsProvider).value ?? const <Txn>[];
+    final accounts = ref.watch(accountsProvider).value ?? <Account>[];
+    final txns = ref.watch(monthTxnsProvider).value ?? <Txn>[];
     final status = ref.watch(captureStatusProvider).value;
     final capturing =
         status != null &&
@@ -50,7 +54,7 @@ class HomePage extends ConsumerWidget {
               onSettings: onOpenSettings,
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              padding: EdgeInsets.fromLTRB(16.w, 0.h, 16.w, 24.h),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -61,31 +65,36 @@ class HomePage extends ConsumerWidget {
                           .openNotificationAccessSettings(),
                     ),
                   if (totals == null)
-                    const Padding(
-                      padding: EdgeInsets.all(48),
+                    Padding(
+                      padding: EdgeInsets.all(48.w),
                       child: Center(child: CircularProgressIndicator()),
                     )
                   else ...[
                     SectionTitle(
                       'Accounts',
                       trailing: TextButton(
-                        onPressed: onOpenSettings,
-                        child: const Text('Manage'),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => LinkedAccountsPage(),
+                          ),
+                        ),
+                        child: Text('Manage'),
                       ),
                     ),
                     if (accounts.isEmpty)
                       Card(
                         child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 16.w,
+                            vertical: 8.h,
                           ),
                           leading: const _IconBadge(Icons.account_balance),
-                          title: const Text('Add your first account'),
-                          subtitle: const Text(
+                          title: Text('Add your first account'),
+                          subtitle: Text(
                             'Payments are matched to accounts by their last digits.',
                           ),
-                          trailing: const Icon(Icons.add_circle_outline),
+                          trailing: Icon(Icons.add_circle_outline),
                           onTap: () async {
                             final a = await showAccountForm(context);
                             if (a != null) {
@@ -110,20 +119,20 @@ class HomePage extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           InkWell(
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(999.r),
                             onTap: () => showTxnEditor(context, ref),
-                            child: const Pill('+ Cash', bg: forest, fg: cream),
+                            child: Pill('+ Cash', bg: forest, fg: cream),
                           ),
                           TextButton(
                             onPressed: onOpenTransactions,
-                            child: const Text('View all'),
+                            child: Text('View all'),
                           ),
                         ],
                       ),
                     ),
                     if (txns.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.all(20),
+                        padding: EdgeInsets.all(20.w),
                         child: Text(
                           'Nothing yet. Payments appear here automatically.',
                           textAlign: TextAlign.center,
@@ -144,7 +153,7 @@ class HomePage extends ConsumerWidget {
                           ],
                         ),
                       ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16.h),
                     Text(
                       'Transfers between your own accounts are not counted as income or spending.',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -196,27 +205,32 @@ class TxnRow extends ConsumerWidget {
       TxnType.transfer => 'Transfer',
     };
     return InkWell(
-      onTap: () => showTxnEditor(context, ref, existing: t),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => TxnDetailPage(txn: t, accountName: accountName),
+        ),
+      ),
       child: Opacity(
         opacity: isTransfer ? 0.7 : 1,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
           child: Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 44.w,
+                height: 44.h,
                 decoration: BoxDecoration(
                   color: iconBg,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(14.r),
                 ),
                 child: Icon(
                   isCash ? Icons.payments : categoryIcon(cat),
-                  size: 20,
+                  size: 20.r,
                   color: iconFg,
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,18 +239,18 @@ class TxnRow extends ConsumerWidget {
                       t.merchant ?? (isTransfer ? 'Transfer' : 'Unknown'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 15,
+                        fontSize: 15.sp,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 2.h),
                     Text(
                       '${t.date.day} ${monthShort(t.date.month)} • $where',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 12.sp,
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
@@ -254,10 +268,10 @@ class TxnRow extends ConsumerWidget {
                     style: TextStyle(
                       color: color,
                       fontWeight: FontWeight.w800,
-                      fontSize: 15,
+                      fontSize: 15.sp,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4.h),
                   Pill(
                     isTransfer ? 'Excluded' : label,
                     bg: isTransfer
@@ -286,11 +300,11 @@ class _IconBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     return Container(
-      width: 44,
-      height: 44,
+      width: 44.w,
+      height: 44.h,
       decoration: BoxDecoration(
         color: bg ?? s.primaryContainer,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
       ),
       child: Icon(icon, color: fg ?? s.onPrimaryContainer),
     );
@@ -303,19 +317,19 @@ class _CaptureBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
+      padding: EdgeInsets.only(top: 16.h),
       child: Material(
         color: sunshine,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(20.r),
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(20.r),
           onTap: onTap,
-          child: const Padding(
-            padding: EdgeInsets.all(16),
+          child: Padding(
+            padding: EdgeInsets.all(16.w),
             child: Row(
               children: [
                 Icon(Icons.notifications_off, color: forest),
-                SizedBox(width: 12),
+                SizedBox(width: 12.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -329,7 +343,7 @@ class _CaptureBanner extends StatelessWidget {
                       ),
                       Text(
                         'Allow notification access to track payments automatically.',
-                        style: TextStyle(color: forest, fontSize: 12),
+                        style: TextStyle(color: forest, fontSize: 12.sp),
                       ),
                     ],
                   ),
@@ -355,24 +369,26 @@ class _Hero extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     final t = totals;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 56),
+      padding: EdgeInsets.only(bottom: 56.h),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Container(
             width: double.infinity,
-            padding: EdgeInsets.fromLTRB(20, top + 16, 20, 96),
-            decoration: const BoxDecoration(
+            padding: EdgeInsets.fromLTRB(20.w, top + 16, 20.w, 96.h),
+            decoration: BoxDecoration(
               color: forest,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(36.r),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const ArthiqLogo(size: 40),
-                    const SizedBox(width: 10),
+                    ArthiqLogo(size: 40.r),
+                    SizedBox(width: 10.w),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -381,15 +397,15 @@ class _Hero extends StatelessWidget {
                             _greeting(),
                             style: TextStyle(
                               color: cream.withValues(alpha: 0.7),
-                              fontSize: 12,
+                              fontSize: 12.sp,
                             ),
                           ),
-                          const Text(
+                          Text(
                             'Arthiq',
                             style: TextStyle(
                               color: cream,
                               fontWeight: FontWeight.w800,
-                              fontSize: 18,
+                              fontSize: 18.sp,
                             ),
                           ),
                         ],
@@ -403,33 +419,42 @@ class _Hero extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 22),
+                SizedBox(height: 22.h),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Net monthly activity',
-                      style: TextStyle(
-                        color: cream.withValues(alpha: 0.8),
-                        fontWeight: FontWeight.w600,
+                    Expanded(
+                      child: Wrap(
+                        spacing: 8.w,
+                        runSpacing: 4.h,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'Net monthly activity',
+                            style: TextStyle(
+                              color: cream.withValues(alpha: 0.8),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Pill(
+                            'Excl. transfers',
+                            bg: Color(0x33FAFDF2),
+                            fg: cream,
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    const Pill(
-                      'Excl. transfers',
-                      bg: Color(0x33FAFDF2),
-                      fg: cream,
-                    ),
-                    const Spacer(),
+                    SizedBox(width: 8.w),
                     const _MonthChip(),
                   ],
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: 6.h),
                 Text(
                   t == null ? '—' : formatRupees(t.netPaise, sign: true),
-                  key: const Key('figure-Net'),
-                  style: const TextStyle(
+                  key: Key('figure-Net'),
+                  style: TextStyle(
                     color: cream,
-                    fontSize: 40,
+                    fontSize: 40.sp,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -1,
                   ),
@@ -438,7 +463,7 @@ class _Hero extends StatelessWidget {
                   'Credited minus spent • Not a bank balance',
                   style: TextStyle(
                     color: cream.withValues(alpha: 0.65),
-                    fontSize: 12,
+                    fontSize: 12.sp,
                   ),
                 ),
               ],
@@ -460,7 +485,7 @@ class _Hero extends StatelessWidget {
                     icon: Icons.south_west,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: 12.w),
                 Expanded(
                   child: _StatCard(
                     label: 'Spent',
@@ -487,26 +512,26 @@ class _MonthChip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final m = ref.watch(selectedMonthProvider);
     return InkWell(
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(999.r),
       onTap: () => pickMonth(context, ref),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
         decoration: BoxDecoration(
           color: cream.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(999.r),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               '${monthShort(m.month)} ${m.year}',
-              style: const TextStyle(
+              style: TextStyle(
                 color: cream,
                 fontWeight: FontWeight.w700,
-                fontSize: 12,
+                fontSize: 12.sp,
               ),
             ),
-            const Icon(Icons.expand_more, size: 16, color: cream),
+            Icon(Icons.expand_more, size: 16.r, color: cream),
           ],
         ),
       ),
@@ -535,12 +560,12 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(24.r),
         border: border ? Border.all(color: lineColor) : null,
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
             color: Color(0x1A132E25),
             blurRadius: 18,
@@ -553,8 +578,8 @@ class _StatCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: fg),
-              const SizedBox(width: 6),
+              Icon(icon, size: 16.r, color: fg),
+              SizedBox(width: 6.w),
               Flexible(
                 child: Text(
                   title,
@@ -563,13 +588,13 @@ class _StatCard extends StatelessWidget {
                   style: TextStyle(
                     color: fg.withValues(alpha: 0.8),
                     fontWeight: FontWeight.w600,
-                    fontSize: 12,
+                    fontSize: 12.sp,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8.h),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -579,7 +604,7 @@ class _StatCard extends StatelessWidget {
               style: TextStyle(
                 color: fg,
                 fontWeight: FontWeight.w800,
-                fontSize: 24,
+                fontSize: 24.sp,
               ),
             ),
           ),
@@ -605,11 +630,11 @@ class _AccountCard extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: const EdgeInsets.all(16),
+      margin: EdgeInsets.symmetric(vertical: 6.h),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: tinted ? tealTint : scheme.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(22.r),
         border: Border.all(color: tinted ? tealTint : scheme.outline),
       ),
       child: Column(
@@ -622,7 +647,7 @@ class _AccountCard extends StatelessWidget {
                 bg: tinted ? cream : tealTint,
                 fg: forest,
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -642,25 +667,20 @@ class _AccountCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (account.isDefaultUpi)
-                const Pill('UPI', bg: sunshine, fg: forest),
+              if (account.isDefaultUpi) Pill('UPI', bg: sunshine, fg: forest),
             ],
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14.h),
           Row(
             children: [
               Expanded(
-                child: _Flow(
-                  label: 'In',
-                  paise: inP,
-                  color: const Color(0xFF15803D),
-                ),
+                child: _Flow(label: 'In', paise: inP, color: Color(0xFF15803D)),
               ),
               Expanded(
                 child: _Flow(
                   label: 'Out',
                   paise: outP,
-                  color: const Color(0xFFC2352B),
+                  color: Color(0xFFC2352B),
                 ),
               ),
             ],
@@ -682,8 +702,8 @@ class _Flow extends StatelessWidget {
     children: [
       Text(
         label,
-        style: const TextStyle(
-          fontSize: 12,
+        style: TextStyle(
+          fontSize: 12.sp,
           color: mutedGreen,
           fontWeight: FontWeight.w600,
         ),
@@ -693,7 +713,7 @@ class _Flow extends StatelessWidget {
         style: TextStyle(
           color: color,
           fontWeight: FontWeight.w800,
-          fontSize: 16,
+          fontSize: 16.sp,
         ),
       ),
     ],

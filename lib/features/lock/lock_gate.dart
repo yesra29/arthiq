@@ -1,5 +1,7 @@
+// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/theme.dart';
@@ -90,7 +92,7 @@ class _LockGateState extends ConsumerState<LockGate>
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider).value;
-    if (settings == null) return const Scaffold();
+    if (settings == null) return Scaffold();
     if (!settings.lockEnabled) {
       _locked = false; // turning the lock on does not lock the current session
       return widget.child;
@@ -101,42 +103,42 @@ class _LockGateState extends ConsumerState<LockGate>
       backgroundColor: forest,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(32),
+          padding: EdgeInsets.all(32.w),
           child: Column(
             children: [
-              const Spacer(),
-              const ArthiqLogo(size: 96),
-              const SizedBox(height: 16),
-              const Text(
+              Spacer(),
+              ArthiqLogo(size: 96.r),
+              SizedBox(height: 16.h),
+              Text(
                 'arthiq',
                 style: TextStyle(
                   color: cream,
-                  fontSize: 32,
+                  fontSize: 32.sp,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8.h),
               Text(
                 'Locked to keep your finances private',
                 style: TextStyle(color: cream.withValues(alpha: 0.7)),
               ),
-              const Spacer(),
+              Spacer(),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: sunshine,
                   foregroundColor: forest,
-                  minimumSize: const Size(double.infinity, 56),
+                  minimumSize: Size(double.infinity, 56),
                 ),
                 onPressed: _unlock,
-                icon: const Icon(Icons.fingerprint),
-                label: const Text('Unlock'),
+                icon: Icon(Icons.fingerprint),
+                label: Text('Unlock'),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8.h),
               Text(
                 'Uses your fingerprint, face or phone screen lock.',
                 style: TextStyle(
                   color: cream.withValues(alpha: 0.6),
-                  fontSize: 12,
+                  fontSize: 12.sp,
                 ),
               ),
             ],

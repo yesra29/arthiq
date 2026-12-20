@@ -26,6 +26,13 @@ class _Auth implements Authenticator {
   }
 }
 
+Future<void> phone(WidgetTester tester, Widget w) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(w);
+}
+
 Future<void> settle(WidgetTester t) async {
   for (var i = 0; i < 5; i++) {
     await t.runAsync(
@@ -39,6 +46,7 @@ Widget app(AppDatabase db, FakeQueue q, {Authenticator? auth}) => ProviderScope(
   overrides: [
     databaseProvider.overrideWithValue(db),
     queueApiProvider.overrideWithValue(q),
+    splashDurationProvider.overrideWithValue(Duration.zero),
     if (auth != null) authenticatorProvider.overrideWithValue(auth),
   ],
   child: const ArthiqApp(),
@@ -62,7 +70,10 @@ void main() {
   testWidgets('first run shows onboarding; finishing it opens Home', (
     tester,
   ) async {
-    await tester.pumpWidget(app(db, queue));
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await phone(tester, app(db, queue));
     await settle(tester);
     expect(find.text('Your spending, tracked automatically.'), findsOneWidget);
 
@@ -114,7 +125,10 @@ void main() {
         ),
       );
     });
-    await tester.pumpWidget(app(db, queue));
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await phone(tester, app(db, queue));
     await settle(tester);
     expect(find.byKey(const Key('figure-Spent')), findsOneWidget);
     expect(
@@ -143,7 +157,10 @@ void main() {
       await r.setLockEnabled(true);
     });
     final auth = _Auth(false);
-    await tester.pumpWidget(app(db, queue, auth: auth));
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await phone(tester, app(db, queue, auth: auth));
     await settle(tester);
     expect(find.text('Total Credited'), findsNothing);
     expect(find.text('Unlock'), findsOneWidget);
@@ -156,7 +173,10 @@ void main() {
   ) async {
     await tester.runAsync(() => SettingsRepository(db).setOnboarded(true));
     queue.installed = {'com.phonepe.app'};
-    await tester.pumpWidget(app(db, queue));
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await phone(tester, app(db, queue));
     await settle(tester);
     await tester.tap(find.text('Settings'));
     await settle(tester);
@@ -176,7 +196,10 @@ void main() {
   ) async {
     await tester.runAsync(() => SettingsRepository(db).setOnboarded(true));
     final auth = _Auth(true, available: false);
-    await tester.pumpWidget(app(db, queue, auth: auth));
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await phone(tester, app(db, queue, auth: auth));
     await settle(tester);
     await tester.tap(find.text('Settings'));
     await settle(tester);
@@ -201,7 +224,10 @@ void main() {
   ) async {
     await tester.runAsync(() => SettingsRepository(db).setOnboarded(true));
     final auth = _Auth(true);
-    await tester.pumpWidget(app(db, queue, auth: auth));
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await phone(tester, app(db, queue, auth: auth));
     await settle(tester);
     await tester.tap(find.text('Settings'));
     await settle(tester);

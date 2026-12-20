@@ -1,4 +1,6 @@
+// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../state/providers.dart';
@@ -28,7 +30,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(24.w),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -37,29 +39,29 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 children: [
                   for (var i = 0; i < 3; i++)
                     AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      duration: Duration(milliseconds: 200),
+                      margin: EdgeInsets.symmetric(horizontal: 3.w),
                       width: i == _step ? 28 : 8,
-                      height: 8,
+                      height: 8.h,
                       decoration: BoxDecoration(
                         color: i == _step ? forest : lineColor,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(8.r),
                       ),
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12.h),
               Expanded(child: SingleChildScrollView(child: steps[_step])),
               Row(
                 children: [
                   if (_step > 0)
                     TextButton(
                       onPressed: () => setState(() => _step--),
-                      child: const Text('Back'),
+                      child: Text('Back'),
                     ),
-                  const Spacer(),
+                  Spacer(),
                   FilledButton(
-                    key: const Key('onboarding-next'),
+                    key: Key('onboarding-next'),
                     onPressed: _step == 2
                         ? _finish
                         : () => setState(() => _step++),
@@ -77,9 +79,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   Widget _intro() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const SizedBox(height: 16),
-      const Center(child: ArthiqLogo(size: 120)),
-      const SizedBox(height: 20),
+      SizedBox(height: 16.h),
+      Center(child: ArthiqLogo(size: 120.r)),
+      SizedBox(height: 20.h),
       Center(
         child: Text(
           'arthiq',
@@ -87,7 +89,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1),
         ),
       ),
-      const SizedBox(height: 4),
+      SizedBox(height: 4.h),
       Center(
         child: Text(
           'Personal Finance',
@@ -96,18 +98,18 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           ),
         ),
       ),
-      const SizedBox(height: 28),
+      SizedBox(height: 28.h),
       Text(
         'Your spending, tracked automatically.',
         style: Theme.of(context).textTheme.headlineSmall
             ?.copyWith(fontWeight: FontWeight.w800),
       ),
-      const SizedBox(height: 8),
-      const Text(
+      SizedBox(height: 8.h),
+      Text(
         'Arthiq reads eligible bank SMS and payment alerts on your phone to '
         'organize your income and spending, without manual entry.',
       ),
-      const SizedBox(height: 24),
+      SizedBox(height: 24.h),
       const _Point(
         Icons.bolt,
         'Fully automatic',
@@ -127,7 +129,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   );
 
   Widget _accounts() {
-    final accounts = ref.watch(accountsProvider).value ?? const [];
+    final accounts = ref.watch(accountsProvider).value ?? [];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -136,33 +138,33 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           style: Theme.of(context).textTheme.headlineSmall
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
-        const SizedBox(height: 8),
-        const Text(
+        SizedBox(height: 8.h),
+        Text(
           'We only need your bank name and the last 4 digits so Arthiq can match '
           'incoming alerts and detect self-transfers. Full account numbers are '
           'never stored or requested.',
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12.h),
         for (final a in accounts)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.account_balance),
+            leading: Icon(Icons.account_balance),
             title: Text(a.nickname),
             subtitle: Text(
               '••${a.last4}${a.isDefaultUpi ? ' · UPI default' : ''}',
             ),
           ),
         OutlinedButton.icon(
-          key: const Key('add-account'),
-          icon: const Icon(Icons.add),
-          label: const Text('Add account'),
+          key: Key('add-account'),
+          icon: Icon(Icons.add),
+          label: Text('Add account'),
           onPressed: () async {
             final a = await showAccountForm(context);
             if (a != null) await ref.read(accountRepoProvider).add(a);
           },
         ),
-        const SizedBox(height: 8),
-        const Text(
+        SizedBox(height: 8.h),
+        Text(
           'You can skip this and add accounts later; unmatched payments are '
           'kept under "Other account".',
           style: TextStyle(fontStyle: FontStyle.italic),
@@ -181,16 +183,16 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           style: Theme.of(context).textTheme.headlineSmall
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
-        const SizedBox(height: 8),
-        const Text(
+        SizedBox(height: 8.h),
+        Text(
           'Everything stays on your phone. Arthiq listens only to notifications '
           'from eligible bank and payment apps. Personal chats and other apps '
           'are ignored.',
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12.h),
         FilledButton.icon(
-          key: const Key('allow-notifications'),
-          icon: const Icon(Icons.notifications_active),
+          key: Key('allow-notifications'),
+          icon: Icon(Icons.notifications_active),
           label: Text(
             status?.notificationAccessEnabled == true
                 ? 'Notification access is on'
@@ -202,15 +204,15 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           },
         ),
         if (status?.smsCaptureAvailable == true) ...[
-          const SizedBox(height: 20),
-          const Text(
+          SizedBox(height: 20.h),
+          Text(
             'Reads bank transaction SMS messages and imports recent history. '
             'One-time passwords (OTPs) are skipped and never stored.',
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12.h),
           OutlinedButton.icon(
-            key: const Key('allow-sms'),
-            icon: const Icon(Icons.sms),
+            key: Key('allow-sms'),
+            icon: Icon(Icons.sms),
             label: Text(
               status!.smsPermissionGranted
                   ? 'SMS access is on'
@@ -222,10 +224,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             },
           ),
         ],
-        const SizedBox(height: 20),
+        SizedBox(height: 20.h),
         Text('Keep it running', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        const Text(
+        SizedBox(height: 4.h),
+        Text(
           'Android may pause background apps to save battery, which can delay or '
           'miss payment alerts. Set Arthiq to Unrestricted, and allow '
           'auto-start on Xiaomi, Oppo, Vivo, Realme, OnePlus and Samsung. '
@@ -243,24 +245,24 @@ class _Point extends StatelessWidget {
   final String body;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
+    padding: EdgeInsets.only(bottom: 16.h),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 40,
-          height: 40,
+          width: 40.w,
+          height: 40.h,
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.primaryContainer,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(12.r),
           ),
           child: Icon(
             icon,
-            size: 22,
+            size: 22.r,
             color: Theme.of(context).colorScheme.onPrimaryContainer,
           ),
         ),
-        const SizedBox(width: 14),
+        SizedBox(width: 14.w),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

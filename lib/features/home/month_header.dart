@@ -1,3 +1,4 @@
+// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,7 +33,7 @@ class MonthHeader extends ConsumerWidget {
       children: [
         IconButton(
           tooltip: 'Previous month',
-          icon: const Icon(Icons.chevron_left),
+          icon: Icon(Icons.chevron_left),
           onPressed: notifier.previous,
         ),
         TextButton(
@@ -45,7 +46,7 @@ class MonthHeader extends ConsumerWidget {
         ),
         IconButton(
           tooltip: 'Next month',
-          icon: const Icon(Icons.chevron_right),
+          icon: Icon(Icons.chevron_right),
           onPressed: atCurrent ? null : notifier.next,
         ),
       ],

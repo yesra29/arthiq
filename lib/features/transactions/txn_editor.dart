@@ -1,4 +1,6 @@
+// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
@@ -107,15 +109,15 @@ class _TxnEditorState extends ConsumerState<_TxnEditor> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Delete transaction?'),
+        title: Text('Delete transaction?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Delete'),
+            child: Text('Delete'),
           ),
         ],
       ),
@@ -128,23 +130,25 @@ class _TxnEditorState extends ConsumerState<_TxnEditor> {
   @override
   Widget build(BuildContext context) {
     final accounts = [
-      ...(ref.watch(accountsProvider).value ?? const <Account>[]),
+      ...(ref.watch(accountsProvider).value ?? <Account>[]),
       Account.other,
     ];
     final isTransfer = _type == TxnType.transfer;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: EdgeInsets.fromLTRB(16.w, 0.h, 16.w, 16.h),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            widget.existing == null ? 'Add transaction' : 'Edit transaction',
+            widget.existing == null
+                ? 'Add cash transaction'
+                : 'Edit transaction',
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12.h),
           SegmentedButton<TxnType>(
-            segments: const [
+            segments: [
               ButtonSegment(value: TxnType.debit, label: Text('Spent')),
               ButtonSegment(value: TxnType.credit, label: Text('Received')),
               ButtonSegment(value: TxnType.transfer, label: Text('Transfer')),
@@ -152,28 +156,25 @@ class _TxnEditorState extends ConsumerState<_TxnEditor> {
             selected: {_type},
             onSelectionChanged: (s) => setState(() => _type = s.first),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12.h),
           TextField(
-            key: const Key('amount'),
+            key: Key('amount'),
             controller: _amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Amount',
-              prefixText: '₹ ',
-            ),
+            keyboardType: TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: 'Amount', prefixText: '₹ '),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8.h),
           TextField(
-            key: const Key('merchant'),
+            key: Key('merchant'),
             controller: _merchant,
-            decoration: const InputDecoration(labelText: 'Merchant / person'),
+            decoration: InputDecoration(labelText: 'Merchant / person'),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8.h),
           DropdownButtonFormField<int>(
             initialValue: accounts.any((a) => a.id == _accountId)
                 ? _accountId
                 : kOtherAccountId,
-            decoration: const InputDecoration(labelText: 'Account'),
+            decoration: InputDecoration(labelText: 'Account'),
             items: [
               for (final a in accounts)
                 DropdownMenuItem(
@@ -186,12 +187,12 @@ class _TxnEditorState extends ConsumerState<_TxnEditor> {
             onChanged: (v) => setState(() => _accountId = v ?? _accountId),
           ),
           if (!isTransfer) ...[
-            const SizedBox(height: 8),
+            SizedBox(height: 8.h),
             DropdownButtonFormField<Category>(
               initialValue: allCategories.contains(_category)
                   ? _category
                   : Category.uncategorised,
-              decoration: const InputDecoration(labelText: 'Category'),
+              decoration: InputDecoration(labelText: 'Category'),
               items: [
                 for (final c in allCategories)
                   DropdownMenuItem(value: c, child: Text(c.name)),
@@ -199,21 +200,21 @@ class _TxnEditorState extends ConsumerState<_TxnEditor> {
               onChanged: (v) => setState(() => _category = v ?? _category),
             ),
           ],
-          const SizedBox(height: 8),
+          SizedBox(height: 8.h),
           TextField(
             controller: _note,
-            decoration: const InputDecoration(labelText: 'Note'),
+            decoration: InputDecoration(labelText: 'Note'),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(formatDate(_date)),
-            trailing: const Icon(Icons.calendar_today),
+            trailing: Icon(Icons.calendar_today),
             onTap: () async {
               final d = await showDatePicker(
                 context: context,
                 initialDate: _date,
                 firstDate: DateTime(2015),
-                lastDate: DateTime.now().add(const Duration(days: 1)),
+                lastDate: DateTime.now().add(Duration(days: 1)),
               );
               if (d != null) {
                 setState(
@@ -233,16 +234,18 @@ class _TxnEditorState extends ConsumerState<_TxnEditor> {
               _error!,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8.h),
           Row(
             children: [
               if (widget.existing != null)
-                TextButton(onPressed: _delete, child: const Text('Delete')),
-              const Spacer(),
+                TextButton(onPressed: _delete, child: Text('Delete')),
+              Spacer(),
               FilledButton(
-                key: const Key('save-txn'),
+                key: Key('save-txn'),
                 onPressed: _save,
-                child: const Text('Save'),
+                child: Text(
+                  widget.existing == null ? 'Save Transaction' : 'Save changes',
+                ),
               ),
             ],
           ),
