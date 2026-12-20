@@ -32,6 +32,23 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < 3; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: i == _step ? 28 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: i == _step ? forest : lineColor,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
               Expanded(child: SingleChildScrollView(child: steps[_step])),
               Row(
                 children: [
@@ -60,32 +77,37 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   Widget _intro() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const SizedBox(height: 24),
-      Container(
-        width: 88,
-        height: 88,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [brandColor, brandDeep],
+      const SizedBox(height: 16),
+      const Center(child: ArthiqLogo(size: 120)),
+      const SizedBox(height: 20),
+      Center(
+        child: Text(
+          'arthiq',
+          style: Theme.of(context).textTheme.displaySmall
+              ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1),
+        ),
+      ),
+      const SizedBox(height: 4),
+      Center(
+        child: Text(
+          'Personal Finance',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
-        child: const Icon(Icons.trending_up, size: 46, color: Colors.white),
       ),
       const SizedBox(height: 28),
-      Text(
-        'Arthiq',
-        style: Theme.of(context).textTheme.displayMedium
-            ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1.5),
-      ),
-      const SizedBox(height: 8),
       Text(
         'Your spending, tracked automatically.',
-        style: Theme.of(context).textTheme.titleLarge,
+        style: Theme.of(context).textTheme.headlineSmall
+            ?.copyWith(fontWeight: FontWeight.w800),
       ),
-      const SizedBox(height: 28),
+      const SizedBox(height: 8),
+      const Text(
+        'Arthiq reads eligible bank SMS and payment alerts on your phone to '
+        'organize your income and spending, without manual entry.',
+      ),
+      const SizedBox(height: 24),
       const _Point(
         Icons.bolt,
         'Fully automatic',
@@ -109,11 +131,16 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Your accounts', style: Theme.of(context).textTheme.headlineSmall),
+        Text(
+          'Add your bank accounts',
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w800),
+        ),
         const SizedBox(height: 8),
         const Text(
-          'Add the bank accounts you use. Only the last 4 digits are saved; they '
-          'are used to match each notification to an account.',
+          'We only need your bank name and the last 4 digits so Arthiq can match '
+          'incoming alerts and detect self-transfers. Full account numbers are '
+          'never stored or requested.',
         ),
         const SizedBox(height: 12),
         for (final a in accounts)
@@ -149,13 +176,16 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Allow capture', style: Theme.of(context).textTheme.headlineSmall),
+        Text(
+          'Set up automatic capture',
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w800),
+        ),
         const SizedBox(height: 8),
         const Text(
-          'Notification access lets Arthiq see notifications from the payment '
-          'and banking apps on its allow-list (UPI apps, bank apps). Only '
-          'notifications that look like a payment are kept; everything else is '
-          'ignored immediately. Nothing leaves your phone.',
+          'Everything stays on your phone. Arthiq listens only to notifications '
+          'from eligible bank and payment apps. Personal chats and other apps '
+          'are ignored.',
         ),
         const SizedBox(height: 12),
         FilledButton.icon(
@@ -174,10 +204,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         if (status?.smsCaptureAvailable == true) ...[
           const SizedBox(height: 20),
           const Text(
-            'SMS access lets Arthiq read bank messages. Only messages from '
-            'allow-listed bank sender IDs that contain a transaction are '
-            'kept. Personal messages and one-time passwords are never read '
-            'or stored.',
+            'Reads bank transaction SMS messages and imports recent history. '
+            'One-time passwords (OTPs) are skipped and never stored.',
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
@@ -198,9 +226,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         Text('Keep it running', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
         const Text(
-          'On Xiaomi, Oppo, Vivo, Realme, OnePlus and Samsung phones, battery '
-          'savers can stop capture in the background. In system settings, set '
-          'Arthiq\'s battery use to "Unrestricted" and allow auto-start. '
+          'Android may pause background apps to save battery, which can delay or '
+          'miss payment alerts. Set Arthiq to Unrestricted, and allow '
+          'auto-start on Xiaomi, Oppo, Vivo, Realme, OnePlus and Samsung. '
           'Arthiq also catches up every time you open it.',
         ),
       ],

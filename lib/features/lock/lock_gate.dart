@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/theme.dart';
+
 import '../../state/providers.dart';
 
 /// Authenticates the user on start and whenever the app returns from the
@@ -96,14 +98,49 @@ class _LockGateState extends ConsumerState<LockGate>
     if (!_locked) return widget.child;
     WidgetsBinding.instance.addPostFrameCallback((_) => _unlock());
     return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.lock, size: 48),
-            const SizedBox(height: 12),
-            FilledButton(onPressed: _unlock, child: const Text('Unlock')),
-          ],
+      backgroundColor: forest,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            children: [
+              const Spacer(),
+              const ArthiqLogo(size: 96),
+              const SizedBox(height: 16),
+              const Text(
+                'arthiq',
+                style: TextStyle(
+                  color: cream,
+                  fontSize: 32,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Locked to keep your finances private',
+                style: TextStyle(color: cream.withValues(alpha: 0.7)),
+              ),
+              const Spacer(),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: sunshine,
+                  foregroundColor: forest,
+                  minimumSize: const Size(double.infinity, 56),
+                ),
+                onPressed: _unlock,
+                icon: const Icon(Icons.fingerprint),
+                label: const Text('Unlock'),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Uses your fingerprint, face or phone screen lock.',
+                style: TextStyle(
+                  color: cream.withValues(alpha: 0.6),
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

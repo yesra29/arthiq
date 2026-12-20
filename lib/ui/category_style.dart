@@ -15,13 +15,13 @@ IconData categoryIcon(Category c) => switch (c.name) {
 };
 
 Color categoryColor(Category c) => switch (c.name) {
-  'Food' => const Color(0xFFEA580C),
-  'Travel' => const Color(0xFF2563EB),
-  'Shopping' => const Color(0xFFDB2777),
-  'Groceries' => const Color(0xFF16A34A),
-  'Bills' => const Color(0xFF7C3AED),
-  'Entertainment' => const Color(0xFFCA8A04),
-  'Health' => const Color(0xFFDC2626),
-  'Transfer' => const Color(0xFF64748B),
-  _ => const Color(0xFF0E7C66),
+  'Food' => const Color(0xFFD9622B),
+  'Travel' => const Color(0xFF2F6F8F),
+  'Shopping' => const Color(0xFFC2457A),
+  'Groceries' => const Color(0xFF2E8B57),
+  'Bills' => const Color(0xFF6D5BB5),
+  'Entertainment' => const Color(0xFFB8941B),
+  'Health' => const Color(0xFFC2352B),
+  'Transfer' => const Color(0xFF6B7D74),
+  _ => const Color(0xFF3E6B5A),
 };

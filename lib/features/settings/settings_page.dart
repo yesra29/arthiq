@@ -31,7 +31,7 @@ class SettingsPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
         children: [
-          const SectionTitle('Accounts'),
+          const SectionTitle('Accounts & Capture'),
           _Group([
             for (final a in accounts)
               ListTile(
@@ -83,7 +83,7 @@ class SettingsPage extends ConsumerWidget {
               },
             ),
           ]),
-          const SectionTitle('Capture'),
+          const SectionTitle('Capture sources'),
           _Group([
             ListTile(
               leading: _StatusDot(status?.notificationAccessEnabled == true),
@@ -234,7 +234,7 @@ class SettingsPage extends ConsumerWidget {
               },
             ),
           ]),
-          const SectionTitle('Privacy'),
+          const SectionTitle('Security & Appearance'),
           _Group([
             SwitchListTile(
               secondary: const Icon(Icons.lock_outline),

@@ -60,11 +60,14 @@ class _ShellState extends State<_Shell> {
 
   @override
   Widget build(BuildContext context) {
-    const pages = [
-      HomePage(),
-      TransactionsPage(),
-      InsightsPage(),
-      SettingsPage(),
+    final pages = [
+      HomePage(
+        onOpenTransactions: () => setState(() => _i = 1),
+        onOpenSettings: () => setState(() => _i = 3),
+      ),
+      const TransactionsPage(),
+      const InsightsPage(),
+      const SettingsPage(),
     ];
     return Scaffold(
       body: IndexedStack(index: _i, children: pages),

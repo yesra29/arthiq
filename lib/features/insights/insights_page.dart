@@ -46,7 +46,6 @@ class InsightsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final month = ref.watch(selectedMonthProvider);
     final txns = ref.watch(trendTxnsProvider).value;
-    final scheme = Theme.of(context).colorScheme;
 
     Widget body;
     if (txns == null) {
@@ -54,16 +53,16 @@ class InsightsPage extends ConsumerWidget {
     } else {
       final ins = Insights(txns, month);
       final cats = ins.categoriesSorted;
-      final palette = [
-        scheme.primary,
-        scheme.tertiary,
-        scheme.secondary,
-        scheme.error,
-        Colors.orange,
-        Colors.indigo,
-        Colors.brown,
-        Colors.pink,
-        Colors.blueGrey,
+      const palette = [
+        forest,
+        sunshine,
+        Color(0xFF4F9C80),
+        Color(0xFFE08A6E),
+        Color(0xFF8DBFA9),
+        Color(0xFFB8A21B),
+        Color(0xFF6B7D74),
+        Color(0xFFC2457A),
+        Color(0xFF2F6F8F),
       ];
       final months = [
         for (var i = 5; i >= 0; i--) DateTime(month.year, month.month - i),
@@ -113,7 +112,7 @@ class InsightsPage extends ConsumerWidget {
               ),
           ],
           const SizedBox(height: 16),
-          const SectionTitle('Last 6 months'),
+          const SectionTitle('6-month spending trend'),
           SizedBox(
             height: 180,
             child: BarChart(
@@ -146,8 +145,8 @@ class InsightsPage extends ConsumerWidget {
                         BarChartRodData(
                           toY: values[i].toDouble(),
                           color: i == values.length - 1
-                              ? scheme.primary
-                              : scheme.primary.withValues(alpha: 0.4),
+                              ? forest
+                              : forest.withValues(alpha: 0.35),
                           width: 18,
                           borderRadius: BorderRadius.circular(4),
                         ),
@@ -175,7 +174,7 @@ class InsightsPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Insights')),
+      appBar: AppBar(title: const Text('Insights'), toolbarHeight: 64),
       body: Column(
         children: [
           const MonthHeader(),

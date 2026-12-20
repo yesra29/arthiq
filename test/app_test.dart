@@ -78,7 +78,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('onboarding-next')));
     await settle(tester);
-    expect(find.text('Credited'), findsOneWidget);
+    expect(find.text('Total Credited'), findsOneWidget);
     expect((await SettingsRepository(db).load()).onboarded, isTrue);
     // Gate config was pushed to the native side.
     expect(queue.gateConfig, isNotNull);
@@ -145,7 +145,7 @@ void main() {
     final auth = _Auth(false);
     await tester.pumpWidget(app(db, queue, auth: auth));
     await settle(tester);
-    expect(find.text('Credited'), findsNothing);
+    expect(find.text('Total Credited'), findsNothing);
     expect(find.text('Unlock'), findsOneWidget);
     expect(auth.calls, greaterThan(0));
     await finish(tester);

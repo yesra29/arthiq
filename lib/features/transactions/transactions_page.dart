@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
 import '../../state/providers.dart';
-import '../../ui/category_style.dart';
 import '../../ui/format.dart';
 import '../../ui/theme.dart';
 import '../home/month_header.dart';
+import '../home/home_page.dart' show TxnRow;
 import 'categories.dart';
 import 'txn_editor.dart';
 
@@ -21,6 +21,17 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   int? _account;
   TxnType? _type;
   Category? _category;
+  String _query = '';
+
+  String _dayLabel(DateTime d) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final diff = today.difference(d).inDays;
+    final base = '${d.day} ${monthShort(d.month)}';
+    if (diff == 0) return 'Today, $base';
+    if (diff == 1) return 'Yesterday, $base';
+    return base;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,158 +41,217 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     ];
     final names = {
       for (final a in accounts)
-        a.id: a.isOther ? a.nickname : '${a.nickname} ••${a.last4}',
+        a.id: a.isOther ? a.nickname : '${a.bank ?? a.nickname} ••${a.last4}',
     };
     final txns = ref.watch(monthTxnsProvider);
+    final month = ref.watch(selectedMonthProvider);
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Transactions')),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Add transaction',
-        onPressed: () => showTxnEditor(context, ref),
-        child: const Icon(Icons.add),
-      ),
-      body: Column(
-        children: [
-          const MonthHeader(),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: [
-                _Filter<int>(
-                  label: 'Account',
-                  value: _account,
-                  options: {for (final a in accounts) a.id: names[a.id]!},
-                  onChanged: (v) => setState(() => _account = v),
-                ),
-                const SizedBox(width: 8),
-                _Filter<TxnType>(
-                  label: 'Type',
-                  value: _type,
-                  options: const {
-                    TxnType.debit: 'Spent',
-                    TxnType.credit: 'Received',
-                    TxnType.transfer: 'Transfer',
-                  },
-                  onChanged: (v) => setState(() => _type = v),
-                ),
-                const SizedBox(width: 8),
-                _Filter<Category>(
-                  label: 'Category',
-                  value: _category,
-                  options: {for (final c in allCategories) c: c.name},
-                  onChanged: (v) => setState(() => _category = v),
-                ),
-              ],
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 16, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Transactions',
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        Text(
+                          'Auto-captured & cash entries',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () => showTxnEditor(context, ref),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Cash'),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: txns.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, _) =>
-                  const Center(child: Text('Could not load transactions')),
-              data: (all) {
-                final list = all
-                    .where(
-                      (t) =>
-                          (_account == null || t.accountId == _account) &&
-                          (_type == null || t.type == _type) &&
-                          (_category == null || t.category == _category),
-                    )
-                    .toList();
-                if (list.isEmpty) {
-                  return const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'No transactions here. They appear automatically as '
-                        'payment notifications arrive.',
-                        textAlign: TextAlign.center,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                onChanged: (v) =>
+                    setState(() => _query = v.trim().toLowerCase()),
+                decoration: InputDecoration(
+                  hintText: 'Search merchant, category, or note',
+                  prefixIcon: const Icon(Icons.search),
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    borderSide: BorderSide(color: scheme.outline),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    borderSide: BorderSide(color: scheme.outline),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: () => pickMonth(context, ref),
+                    child: Chip(
+                      backgroundColor: forest,
+                      side: BorderSide.none,
+                      label: Text(
+                        '${monthShort(month.month)} ${month.year}',
+                        style: const TextStyle(color: cream),
                       ),
                     ),
-                  );
-                }
-                final rows = <Object>[];
-                DateTime? day;
-                for (final t in list) {
-                  final d = DateTime(t.date.year, t.date.month, t.date.day);
-                  if (day != d) {
-                    day = d;
-                    rows.add(d);
-                  }
-                  rows.add(t);
-                }
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-                  itemCount: rows.length,
-                  itemBuilder: (_, i) {
-                    final r = rows[i];
-                    if (r is DateTime) {
-                      return SectionTitle(formatDate(r));
-                    }
-                    final t = r as Txn;
-                    final color = switch (t.type) {
-                      TxnType.credit => creditColor(context),
-                      TxnType.debit => debitColor(context),
-                      TxnType.transfer => scheme.outline,
-                    };
-                    final cat = t.type == TxnType.transfer
-                        ? Category.transfer
-                        : t.category;
-                    return Card(
-                      margin: const EdgeInsets.symmetric(vertical: 4),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 4,
+                  ),
+                  const SizedBox(width: 8),
+                  _Filter<int>(
+                    label: 'Account',
+                    value: _account,
+                    options: {for (final a in accounts) a.id: names[a.id]!},
+                    onChanged: (v) => setState(() => _account = v),
+                  ),
+                  const SizedBox(width: 8),
+                  _Filter<TxnType>(
+                    label: 'Type',
+                    value: _type,
+                    options: const {
+                      TxnType.debit: 'Spent',
+                      TxnType.credit: 'Received',
+                      TxnType.transfer: 'Transfer',
+                    },
+                    onChanged: (v) => setState(() => _type = v),
+                  ),
+                  const SizedBox(width: 8),
+                  _Filter<Category>(
+                    label: 'Category',
+                    value: _category,
+                    options: {for (final c in allCategories) c: c.name},
+                    onChanged: (v) => setState(() => _category = v),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: txns.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (_, _) =>
+                    const Center(child: Text('Could not load transactions')),
+                data: (all) {
+                  final list = all
+                      .where(
+                        (t) =>
+                            (_account == null || t.accountId == _account) &&
+                            (_type == null || t.type == _type) &&
+                            (_category == null || t.category == _category) &&
+                            (_query.isEmpty ||
+                                (t.merchant ?? '').toLowerCase().contains(
+                                  _query,
+                                ) ||
+                                t.category.name.toLowerCase().contains(
+                                  _query,
+                                ) ||
+                                (t.note ?? '').toLowerCase().contains(_query)),
+                      )
+                      .toList();
+                  if (list.isEmpty) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'No transactions here. They appear automatically as '
+                          'payment notifications arrive.',
+                          textAlign: TextAlign.center,
                         ),
-                        leading: CircleAvatar(
-                          backgroundColor: categoryColor(cat)
-                              .withValues(alpha: 0.14),
-                          child: Icon(
-                            categoryIcon(cat),
-                            color: categoryColor(cat),
-                            size: 20,
-                          ),
-                        ),
-                        title: Text(
-                          t.merchant ??
-                              (t.type == TxnType.transfer
-                                  ? 'Transfer'
-                                  : 'Unknown'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          '${names[t.accountId] ?? ''}'
-                          '${t.type == TxnType.transfer ? '' : ' · ${t.category.name}'}',
-                        ),
-                        trailing: Text(
-                          formatRupees(
-                            t.type == TxnType.debit
-                                ? -t.amountPaise
-                                : t.amountPaise,
-                            sign: t.type == TxnType.credit,
-                          ),
-                          style: TextStyle(
-                            color: color,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                          ),
-                        ),
-                        onTap: () => showTxnEditor(context, ref, existing: t),
                       ),
                     );
-                  },
-                );
-              },
+                  }
+                  final groups = <DateTime, List<Txn>>{};
+                  for (final t in list) {
+                    final d = DateTime(t.date.year, t.date.month, t.date.day);
+                    (groups[d] ??= []).add(t);
+                  }
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    children: [
+                      for (final e in groups.entries) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  _dayLabel(e.key),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                _dayTotal(e.value),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: scheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Card(
+                          margin: EdgeInsets.zero,
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
+                              for (final t in e.value)
+                                TxnRow(txn: t, accountName: names[t.accountId]),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
+  }
+
+  /// Net of the day, ignoring transfers and statement-excluded rows.
+  String _dayTotal(List<Txn> ts) {
+    var net = 0;
+    for (final t in ts) {
+      if (t.excludedByStatement) continue;
+      if (t.type == TxnType.credit) net += t.amountPaise;
+      if (t.type == TxnType.debit) net -= t.amountPaise;
+    }
+    return formatRupees(net, sign: true);
   }
 }
 

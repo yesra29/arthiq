@@ -4,7 +4,20 @@ import 'package:material_ui/material_ui.dart';
 import '../../state/providers.dart';
 import '../../ui/format.dart';
 
-/// Month picker shared by Home, Transactions and Insights.
+Future<void> pickMonth(BuildContext context, WidgetRef ref) async {
+  final m = ref.read(selectedMonthProvider);
+  final now = DateTime.now();
+  final picked = await showDatePicker(
+    context: context,
+    initialDate: m,
+    firstDate: DateTime(2015),
+    lastDate: DateTime(now.year, now.month + 1, 0),
+    helpText: 'Pick any day in the month',
+  );
+  if (picked != null) ref.read(selectedMonthProvider.notifier).set(picked);
+}
+
+/// Month picker shared by Transactions and Insights.
 class MonthHeader extends ConsumerWidget {
   const MonthHeader({super.key});
 
@@ -23,19 +36,11 @@ class MonthHeader extends ConsumerWidget {
           onPressed: notifier.previous,
         ),
         TextButton(
-          onPressed: () async {
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: m,
-              firstDate: DateTime(2015),
-              lastDate: DateTime(now.year, now.month + 1, 0),
-              helpText: 'Pick any day in the month',
-            );
-            if (picked != null) notifier.set(picked);
-          },
+          onPressed: () => pickMonth(context, ref),
           child: Text(
             monthLabel(m),
-            style: Theme.of(context).textTheme.titleMedium,
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
         ),
         IconButton(
